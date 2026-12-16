@@ -11,8 +11,77 @@
   "background_color": "#f5f4f8",
   "theme_color": "#b01f66",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Σημερινή προπόνηση",
+      "short_name": "Σήμερα",
+      "description": "Άνοιγμα της σημερινής προπόνησης",
+      "url": "./?tab=day",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Εβδομάδα",
+      "short_name": "Εβδομάδα",
+      "description": "Το πλάνο της εβδομάδας",
+      "url": "./?tab=week",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Μήνας και πρόοδος",
+      "short_name": "Μήνας",
+      "description": "Το μηνιαίο πλάνο",
+      "url": "./?tab=month",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Στατιστικά",
+      "short_name": "Στατιστικά",
+      "description": "Συνέπεια, όγκος και εξέλιξη δύναμης",
+      "url": "./?tab=stats",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

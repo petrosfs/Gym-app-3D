@@ -2614,6 +2614,10 @@ document.addEventListener('change',ev=>{
     save()}});
 document.addEventListener('keydown',ev=>{if(anim.id===null)return;if(ev.key==='Escape')return closeEx();
   if((ev.key==='ArrowLeft'||ev.key==='ArrowRight')&&!/^(INPUT|SELECT|TEXTAREA)$/.test((ev.target.tagName||''))&&!ev.altKey&&!ev.metaKey&&!ev.ctrlKey){ev.preventDefault();navEx(ev.key==='ArrowLeft'?-1:1)}});
+// Συντομεύσεις εικονιδίου (manifest «shortcuts»): ?tab=day|week|month|lib|me|stats
+(()=>{try{const t=new URLSearchParams(location.search).get('tab');if(t==='stats'){ui.tab='me';render();const e=document.getElementById('stats');if(e)e.scrollIntoView();}
+ else if(TABS.some(x=>x[0]===t)){ui.tab=t;render()}
+ if(t)history.replaceState(null,'',location.pathname)}catch(e){}})();
 render();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
 </script>

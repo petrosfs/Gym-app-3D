@@ -41,9 +41,6 @@ h1{font-size:30px} h2{font-size:24px} h3{font-size:19px}
 p{margin:0}
 .muted{color:var(--muted)} .small{font-size:13px}
 .num{font-variant-numeric:tabular-nums}
-nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);padding-block:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-nav.tabs button{font:600 12.5px var(--text);padding:9px 2px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer}
-nav.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
 button{font:inherit;color:inherit}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn{font:600 14px var(--text);padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
@@ -2861,7 +2858,7 @@ document.addEventListener('click',ev=>{
   if(a==='cat')ui.cat=v;
   if(a==='swap')ui.swap=ui.swap===v?null:v;
   if(a==='pick'){const w=b.dataset.w,i=b.dataset.i;S.swaps[w]=S.swaps[w]||{};if(v)S.swaps[w][i]=v;else delete S.swaps[w][i];ui.swap=null;save()}
-  if(a==='done'){if(S.done[ui.date])delete S.done[ui.date];else S.done[ui.date]=planFor(ui.date);save()}
+  if(a==='done'){if(S.done[ui.date])delete S.done[ui.date];else{S.done[ui.date]=planFor(ui.date);stopRest()}save()}
   if(a==='mv'){const i=+b.dataset.i,j=i+ +v;if(j>=0&&j<7){if(perWeek()){const mon=monday(ui.date),q=S.wk[mon]||weekPlan(mon).p;[q[i],q[j]]=[q[j],q[i]];S.wk[mon]=q}else[S.days[i],S.days[j]]=[S.days[j],S.days[i]];save()}}
   if(a==='wkreset'){delete S.wk[monday(ui.date)];save()}
   if(a==='wavail'){const mon=monday(ui.date),q=waFor(mon).slice();q[+v]=q[+v]?0:1;S.wa[mon]=q;save()}

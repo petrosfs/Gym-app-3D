@@ -291,6 +291,14 @@ html{-webkit-tap-highlight-color:transparent}
 #rtimer.end .pbar{display:none}
 .wpa{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink);min-height:34px}
 .wpa .ico{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+.wpa .row{gap:6px;flex-wrap:nowrap}
+.btn.dng{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.cnask{color:var(--ink);margin-top:8px;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.cnask .row{gap:6px}
+.sess .btn{white-space:nowrap}
+#undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tbh) + env(safe-area-inset-bottom,0px) + 10px);z-index:14;width:min(560px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 14px var(--text);box-shadow:0 14px 34px -12px rgb(0 0 0/.5)}
+#undo[hidden]{display:none}
+#undo button{background:color-mix(in srgb,var(--bg) 16%,transparent);color:var(--bg);border:0;border-radius:11px;min-height:42px;padding:0 14px;font:700 14px var(--text);cursor:pointer}
 .remind{border-color:color-mix(in srgb,var(--warn,#c77700) 55%,var(--line));background:color-mix(in srgb,var(--warn,#c77700) 8%,var(--surface))}
 .tmrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tmrow label{display:flex;flex-direction:column;gap:4px}
@@ -364,6 +372,7 @@ body.rt-on .wrap{padding-bottom:calc(var(--tbh) + env(safe-area-inset-bottom,0px
 </div>
 <nav class="tabbar" id="tabs" aria-label="Ενότητες"></nav>
 <div id="rtimer" role="timer" aria-live="off" hidden></div>
+<div id="undo" role="status" aria-live="polite" hidden></div>
 <div id="ov" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -2129,12 +2138,20 @@ const running=d=>{const t=S.tm[d];return !!(t&&t.s&&!t.e&&!S.done[d])};
 const STALE=3*3600e3;
 function staleSessions(only){return Object.keys(S.tm).filter(d=>(!only||d===only)&&running(d)&&(d<TODAY||(Date.now()-S.tm[d].s>STALE&&ui.keepGoing!==d))).sort()}
 function markSetTime(d){if(d!==TODAY||S.done[d])return;const t=S.tm[d]=S.tm[d]||{},now=Date.now();if(!t.s)t.s=now;t.l=now;save()}
+const hasSets=d=>Object.values(S.logs).some(o=>(o[d]||[]).some(x=>x&&x[1]>0));
+function cancelWorkout(d,all){delete S.tm[d];if(all)for(const id in S.logs){if(S.logs[id][d]){delete S.logs[id][d];if(!Object.keys(S.logs[id]).length)delete S.logs[id]}}
+  ui.cancelAsk=null;ui.justSaved=null;ui.keepGoing=null;if(d===TODAY)stopRest();save()}
+function undoDone(d){delete S.done[d];delete S.tm[d];ui.tmEdit=null;ui.tmErr=null;hideUndo();save()}
+let UT=null;
+function showUndo(d){const el=document.getElementById('undo');if(!el)return;const du=durOf(d);
+  el.innerHTML=`<span>✓ Η προπόνηση ολοκληρώθηκε${du>=6e4?' · '+durTxt(du):''}</span><button data-act="undone" data-v="${d}">Αναίρεση</button>`;el.hidden=false;clearTimeout(UT);UT=setTimeout(hideUndo,8000)}
+function hideUndo(){clearTimeout(UT);const el=document.getElementById('undo');if(el)el.hidden=true}
 function atTime(d,v){const x=pd(d),[h,m]=v.split(':');x.setHours(+h,+m,0,0);return x.getTime()}
 function staleCard(only){return staleSessions(only).map(d=>{const t=S.tm[d],past=d<TODAY;
   return `<div class="card stack remind" role="alert"><p class="small"><b>Ανοιχτή προπόνηση${past?' · '+fmt(d):''}</b><br>Ξεκίνησε στις ${hm(t.s)}${past?'':', πριν από πάνω από 3 ώρες'} και δεν πατήθηκε «Τέλος».</p>
    <div class="row">${t.l?`<button class="btn sm pri" data-act="wend" data-v="${d}" data-at="${t.l}">Τέλος στις ${hm(t.l)} (τελευταίο σετ)</button>`:''}${past?`<button class="btn sm" data-act="tmedit" data-v="${d}">Όρισε ώρες</button>`:`<button class="btn sm" data-act="wend" data-v="${d}">Τέλος τώρα</button><button class="btn sm" data-act="keepgo" data-v="${d}">Συνεχίζω</button>`}</div></div>`}).join('')}
 function tmBlock(d){const t=S.tm[d]||{},du=durOf(d),ed=ui.tmEdit===d;if(!S.done[d]&&!ed)return'';
-  let h=`<div class="card stack sess"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><b>${S.done[d]?'✓ Ολοκληρώθηκε':'Ώρες προπόνησης'}</b><br><span class="small ${du?'':'muted'} num">${du?`${hm(t.s)}–${hm(t.e)} · ${durTxt(du)}`:t.s?`Έναρξη ${hm(t.s)} · χωρίς τέλος`:'Χωρίς ώρες'}</span></span>${ed?'':`<button class="btn sm" data-act="tmedit" data-v="${d}">${t.s?'Αλλαγή ωρών':'Πρόσθεσε ώρες'}</button>`}</div>`;
+  let h=`<div class="card stack sess"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span><b>${S.done[d]?'✓ Ολοκληρώθηκε':'Ώρες προπόνησης'}</b><br><span class="small ${du?'':'muted'} num">${du?`${hm(t.s)}–${hm(t.e)} · ${durTxt(du)}`:t.s?`Έναρξη ${hm(t.s)} · χωρίς τέλος`:'Χωρίς ώρες'}</span></span>${ed?'':`<span class="row" style="gap:6px;flex-wrap:nowrap">${S.done[d]?`<button class="btn sm" data-act="undone" data-v="${d}">Αναίρεση</button>`:''}<button class="btn sm" data-act="tmedit" data-v="${d}">${t.s?'Αλλαγή ωρών':'Πρόσθεσε ώρες'}</button></span>`}</div>`;
   if(ed)h+=`<div class="tmrow"><label><span class="small muted">Έναρξη</span><input type="time" id="tm-s" value="${t.s?hm(t.s):''}"></label><label><span class="small muted">Τέλος</span><input type="time" id="tm-e" value="${t.e?hm(t.e):t.l?hm(t.l):''}"></label></div>${ui.tmErr?`<p class="warn" role="alert">${ui.tmErr}</p>`:''}
    <div class="row"><button class="btn sm pri" data-act="tmsave" data-v="${d}">Αποθήκευση</button><button class="btn sm" data-act="tmcancel">Άκυρο</button>${t.s?`<button class="btn sm" data-act="tmclear" data-v="${d}">Διαγραφή ωρών</button>`:''}</div>`;
   return h+'</div>'}
@@ -2142,7 +2159,7 @@ setInterval(()=>{document.querySelectorAll('[data-since]').forEach(e=>e.textCont
 function setsDone(id,d,n){const c=(S.logs[id]||{})[d]||[];let k=0;for(let i=0;i<n;i++)if(c[i]&&c[i][1]>0)k++;return k}
 function dayProg(b,d){let t=0,dn=0,ex=0;b.it.forEach(x=>{const k=setsDone(x.id,d,x.s);t+=x.s;dn+=k;if(k>=x.s)ex++});return{t,dn,ex,n:b.it.length}}
 function progHtml(pr,d){const all=pr.dn>=pr.t,t=S.tm[d]||{},live=d===TODAY&&running(d),canStart=d===TODAY&&!S.done[d]&&!t.s;
-  const wpa=live?`<div class="wpa"><span class="small">${IC.timer}Από ${hm(t.s)} · <b class="num" data-since="${t.s}" aria-hidden="true">${clock(Date.now()-t.s)}</b></span>${all?`<button class="btn sm pri" data-act="wend">Τέλος</button>`:''}</div>`
+  const wpa=live?`<div class="wpa"><span class="small">${IC.timer}Από ${hm(t.s)} · <b class="num" data-since="${t.s}" aria-hidden="true">${clock(Date.now()-t.s)}</b></span><span class="row"><button class="btn sm dng" data-act="wcancel" data-v="${d}" aria-expanded="${ui.cancelAsk===d}">Ακύρωση</button>${all?`<button class="btn sm pri" data-act="wend">Τέλος</button>`:''}</span></div>${ui.cancelAsk===d?`<div class="cnask" role="alert"><p class="small"><b>Ακύρωση προπόνησης;</b><br>Σβήνει η ώρα έναρξης. Έχεις ${pr.dn===1?'1 σετ':pr.dn+' σετ'} με ✓. Τα κρατάς;</p><div class="row"><button class="btn sm pri" data-act="wcx" data-v="${d}" data-k="keep">Κράτα τα σετ</button><button class="btn sm dng" data-act="wcx" data-v="${d}" data-k="all">Σβήσε και τα σετ</button><button class="btn sm" data-act="wcback">Πίσω</button></div></div>`:''}`
     :canStart?`<div class="wpa"><span class="small muted">Η ώρα ξεκινά με «Έναρξη» ή με το πρώτο ✓</span><button class="btn sm pri" data-act="wstart">Έναρξη</button></div>`:'';
   return `<div class="wprog${all?' all':''}" id="wprog"><div class="t"><span>${pr.ex}/${pr.n} ασκήσεις${all?' · έτοιμη!':''}</span><span class="num">${pr.dn}/${pr.t} σετ</span></div><div class="pbar"><i style="width:${pr.t?Math.round(pr.dn/pr.t*100):0}%"></i></div>${wpa}</div>`}
 const firstNum=s=>{const m=String(s).match(/\d+/);return m?+m[0]:''};
@@ -2885,7 +2902,7 @@ document.addEventListener('click',ev=>{
   if(a==='slow'){const pos=anim.pos||0;anim.slow=!anim.slow;b.setAttribute('aria-pressed',anim.slow);anim.t0=performance.now()-pos*aDur();return}
   if(a==='sgo')return goSeg(+v);
   if(a==='snext'||a==='sprev')return goSeg((anim.seg??Math.max(0,anim.step))+(a==='snext'?1:-1));
-  if(a==='tab'){const t=v==='plan'?ui.plan:v;if(t==='week'||t==='month')ui.plan=t;ui.tab=t;ui.swap=null;if(t==='day'&&b.closest('nav'))ui.date=TODAY;window.scrollTo(0,0)}
+  if(a==='tab'){ui.cancelAsk=null;const t=v==='plan'?ui.plan:v;if(t==='week'||t==='month')ui.plan=t;ui.tab=t;ui.swap=null;if(t==='day'&&b.closest('nav'))ui.date=TODAY;window.scrollTo(0,0)}
   if(a==='mesec'){ui.meSec=v;window.scrollTo(0,0)}
   if(a==='exopen'){const c=document.querySelector('.exc.open [data-act=exopen]');ui.ex=c&&c.dataset.v===v?null:v;ui.exD=ui.date;ui.swap=null;if(ui.ex)ui.scrollTo='ex-'+v.split(':')[1]}
   if(a==='rt'){if(!RT)return;if(v==='x')return stopRest();RT.end+= +v*1000;RT.total=Math.max(RT.total,RT.end-Date.now());if(RT.end-Date.now()<=0)RT.end=Date.now();return tickRest()}
@@ -2901,11 +2918,15 @@ document.addEventListener('click',ev=>{
   if(a==='cat')ui.cat=v;
   if(a==='swap')ui.swap=ui.swap===v?null:v;
   if(a==='pick'){const w=b.dataset.w,i=b.dataset.i;S.swaps[w]=S.swaps[w]||{};if(v)S.swaps[w][i]=v;else delete S.swaps[w][i];ui.swap=null;save()}
-  if(a==='done'){const d=ui.date;if(S.done[d]){delete S.done[d];if(S.tm[d])delete S.tm[d].e}else{S.done[d]=planFor(d);stopRest()}save()}
+  if(a==='done'){const d=ui.date;if(S.done[d])undoDone(d);else{S.done[d]=planFor(d);stopRest();save()}}
+  if(a==='undone')undoDone(v||ui.date);
+  if(a==='wcancel'){if(ui.cancelAsk===v)ui.cancelAsk=null;else if(hasSets(v))ui.cancelAsk=v;else cancelWorkout(v,false)}
+  if(a==='wcx')cancelWorkout(v,b.dataset.k==='all');
+  if(a==='wcback')ui.cancelAsk=null;
   if(a==='wstart'){S.tm[TODAY]=Object.assign(S.tm[TODAY]||{},{s:Date.now()});save()}
   if(a==='wend'){const d=v||ui.date,t=S.tm[d]||{},at=b.dataset.at?+b.dataset.at:d===TODAY?Date.now():null;
     if(at&&t.s&&at>t.s){t.e=at;S.tm[d]=t}
-    const w=planFor(d);if(w)S.done[d]=w;if(d===TODAY)stopRest();ui.keepGoing=null;save()}
+    const w=planFor(d);if(w)S.done[d]=w;if(d===TODAY)stopRest();ui.keepGoing=null;ui.cancelAsk=null;save();if(S.done[d])showUndo(d)}
   if(a==='keepgo')ui.keepGoing=v;
   if(a==='tmedit'){ui.tmEdit=v;ui.tmErr=null;if(ui.date!==v||ui.tab!=='day'){ui.date=v;ui.tab='day';window.scrollTo(0,0)}}
   if(a==='tmcancel'){ui.tmEdit=null;ui.tmErr=null}

@@ -252,7 +252,7 @@ html{-webkit-tap-highlight-color:transparent}
 .wprog{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--abh) + 4px);z-index:5;padding:10px 12px;border-radius:14px;background:var(--surface);background:color-mix(in srgb,var(--surface) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:7px;color:var(--accent)}
 .wprog .t{display:flex;justify-content:space-between;gap:8px;font:600 13px var(--text);color:var(--ink)}
 .wprog.all{color:var(--ok)}
-.exc{padding:0;overflow:hidden;scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--abh) + 76px)}
+.exc{padding:0;overflow:hidden;scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--abh) + 116px)}
 .exh{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;padding:10px 12px}
 .exh .thumb{width:56px;height:56px;border-radius:12px;background:var(--bg);border:0;padding:0;cursor:pointer}
 .exh .tt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:0;background:none;text-align:left;cursor:pointer;padding:4px 0;min-width:0;color:inherit;min-height:48px}
@@ -289,6 +289,14 @@ html{-webkit-tap-highlight-color:transparent}
 #rtimer button{background:color-mix(in srgb,var(--bg) 16%,transparent);color:var(--bg);border:0;border-radius:11px;min-width:44px;height:42px;font:700 13px var(--text);cursor:pointer;padding:0 8px}
 #rtimer.end{background:var(--ok)}
 #rtimer.end .pbar{display:none}
+.wpa{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink);min-height:34px}
+.wpa .ico{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+.remind{border-color:color-mix(in srgb,var(--warn,#c77700) 55%,var(--line));background:color-mix(in srgb,var(--warn,#c77700) 8%,var(--surface))}
+.tmrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tmrow label{display:flex;flex-direction:column;gap:4px}
+.tmrow input{font:600 17px var(--text);padding:10px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.okt{color:var(--ok)}
+.cal .du{display:block;font-size:9.5px;color:var(--ok);line-height:1.1}
 body.rt-on .wrap{padding-bottom:calc(var(--tbh) + env(safe-area-inset-bottom,0px) + 104px)}
 
 /* ===== Στυλ 2: Αθλητικό (σκούρο, έντονο) ===== */
@@ -1812,12 +1820,13 @@ function weekPlan(mon){let p=basePlan(mon);const planned=!!p;if(!p)p=Array(7).fi
   return{p,inf,planned}}
 const planFor=d=>weekPlan(monday(d)).p[dow(d)];
 function setDay(mon,i,val){const p=S.wk[mon]||weekPlan(mon).p;p[i]=val;S.wk[mon]=p}
-function fresh(){const set={sex:'f',exp:null,level:'int',goal:'both',mins:75,avail:[1,1,1,1,1,1,0],n:0,bwEvery:14,h:null,age:null,ag:null,cool:'on',mode:'fixed',modeFrom:null,style:'classic',theme:'auto',timer:'off'};return{v:1,set,days:suggest(set),swaps:{},start:monday(TODAY),logs:{},done:{},bw:[],ms:[],off:{},wk:{},wa:{},t:0}}
+function fresh(){const set={sex:'f',exp:null,level:'int',goal:'both',mins:75,avail:[1,1,1,1,1,1,0],n:0,bwEvery:14,h:null,age:null,ag:null,cool:'on',mode:'fixed',modeFrom:null,style:'classic',theme:'auto',timer:'off'};return{v:1,set,days:suggest(set),swaps:{},start:monday(TODAY),logs:{},done:{},tm:{},bw:[],ms:[],off:{},wk:{},wa:{},t:0}}
 function norm(r){const f=fresh();if(!r||typeof r!=='object')return f;
   const o=Object.assign(f,r);o.set=Object.assign(fresh().set,r.set||{});
   if(!Array.isArray(o.days)||o.days.length!==7)o.days=suggest(o.set);
   o.days=o.days.map(x=>W[x]?x:null);
-  for(const k of['swaps','logs','done','off','wk','wa'])if(!o[k]||typeof o[k]!=='object'||Array.isArray(o[k]))o[k]={};
+  for(const k of['swaps','logs','done','off','wk','wa','tm'])if(!o[k]||typeof o[k]!=='object'||Array.isArray(o[k]))o[k]={};
+  for(const d of Object.keys(o.tm)){const t=o.tm[d],c={};if(!/^\d{4}-\d\d-\d\d$/.test(d)||!t||typeof t!=='object'){delete o.tm[d];continue}for(const k of['s','e','l'])if(Number.isFinite(t[k])&&t[k]>0)c[k]=t[k];if(c.e&&!(c.s&&c.e>c.s))delete c.e;if(Object.keys(c).length)o.tm[d]=c;else delete o.tm[d]}
   if(!MODES[o.set.mode])o.set.mode='fixed';
   if(o.set.cool!=='on'&&o.set.cool!=='off')o.set.cool='on';
   if(!['classic','sport','min'].includes(o.set.style))o.set.style='classic';
@@ -2066,13 +2075,13 @@ function homeStats(){const days=[...new Set([...Object.keys(S.done),...logDays()
   return{week:days.filter(d=>inW(d,m0)).length,plan:weekPlan(m0).p.filter(Boolean).length,streak}}
 function vHome(){
   const d=TODAY,mon=monday(d),wp=weekPlan(mon),i0=dow(d),wid=wp.p[i0],wk=weekIdx(d),hr=new Date().getHours(),st=homeStats(),l=bwLast();
-  let h=`<div class="hello"><span class="eyebrow">${fmt(d)}</span><h1>${hr<12?'Καλημέρα':'Καλησπέρα'}</h1></div>`;
+  let h=`<div class="hello"><span class="eyebrow">${fmt(d)}</span><h1>${hr<12?'Καλημέρα':'Καλησπέρα'}</h1></div>${staleCard()}`;
   const deco=`<svg class="deco" viewBox="0 0 24 24" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>`;
   if(wid){const b=build(wid,wk),pr=dayProg(b,d),dn=!!S.done[d],started=pr.dn>0;
     h+=`<section class="hero">${deco}<span class="eyebrow">Σημερινή προπόνηση</span><h2>${W[wid].n}</h2><p class="muted">${W[wid].sub}</p>
      <div class="row"><span class="chip num">${b.it.length} ασκήσεις</span><span class="chip num">περίπου ${b.est}′</span><span class="chip">Εβδ. ${wk+1}/4 · ${WK(wk)[0]}</span></div>
-     ${started||dn?`<div class="stack" style="gap:6px"><div class="row small" style="justify-content:space-between"><span>${dn?'Ολοκληρώθηκε':'Σε εξέλιξη'}</span><span class="num">${pr.dn}/${pr.t} σετ</span></div><div class="pbar"><i style="width:${Math.round(pr.dn/pr.t*100)}%"></i></div></div>`:''}
-     <button class="btn cta block" data-act="goto" data-v="${d}">${dn?'Δες την προπόνηση':started?'Συνέχισε την προπόνηση':'Ξεκίνα την προπόνηση'}</button></section>`}
+     ${started||dn||running(d)?`<div class="stack" style="gap:6px"><div class="row small" style="justify-content:space-between"><span>${dn?'Ολοκληρώθηκε'+(durOf(d)?' · '+durTxt(durOf(d)):''):running(d)?`Σε εξέλιξη · <b class="num" data-since="${S.tm[d].s}" aria-hidden="true">${clock(Date.now()-S.tm[d].s)}</b>`:'Σε εξέλιξη'}</span><span class="num">${pr.dn}/${pr.t} σετ</span></div><div class="pbar"><i style="width:${Math.round(pr.dn/pr.t*100)}%"></i></div></div>`:''}
+     <button class="btn cta block" data-act="goto" data-v="${d}">${dn?'Δες την προπόνηση':started||running(d)?'Συνέχισε την προπόνηση':'Ξεκίνα την προπόνηση'}</button></section>`}
   else{const nx=nextWorkout(d),flexTodo=S.set.mode==='flex'&&!wp.planned;
     h+=`<section class="hero">${deco}<span class="eyebrow">Σήμερα</span><h2>${flexTodo?'Όρισε την εβδομάδα':'Μέρα ξεκούρασης'}</h2>
      <p class="muted">${flexTodo?'Διάλεξε τις μέρες που μπορείς και θα προταθεί πρόγραμμα.':'Ένας περίπατος 20–30 λεπτών και λίγες διατάσεις βοηθούν την αποκατάσταση.'}</p>
@@ -2111,9 +2120,31 @@ function tickRest(){const el=document.getElementById('rtimer');if(!RT||!el)retur
   if(el.dataset.h!==(RT.done?'e':'r')){el.innerHTML=html;el.dataset.h=RT.done?'e':'r'}
   else{const t=el.querySelector('.tm'),i=el.querySelector('.pbar i');if(t)t.textContent=RT.done?'0:00':mmss(left);if(i)i.style.width=pc.toFixed(1)+'%'}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickRest()});
+// ---------- Ώρα προπόνησης: S.tm[ημέρα] = {s: έναρξη, e: τέλος, l: τελευταίο σετ} (ms) ----------
+const hm=ms=>{const t=new Date(ms);return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
+const clock=ms=>{const x=Math.max(0,Math.floor(ms/1000)),h=Math.floor(x/3600),m=Math.floor(x%3600/60),z=String(x%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+z:m+':'+z};
+function durTxt(ms){const m=Math.round(ms/60000);if(m<60)return m+'′';const h=Math.floor(m/60),r=m%60;return h+(h===1?' ώρα':' ώρες')+(r?' '+r+'′':'')}
+const durOf=d=>{const t=S.tm[d];return t&&t.s&&t.e&&t.e>t.s?t.e-t.s:null};
+const running=d=>{const t=S.tm[d];return !!(t&&t.s&&!t.e&&!S.done[d])};
+const STALE=3*3600e3;
+function staleSessions(only){return Object.keys(S.tm).filter(d=>(!only||d===only)&&running(d)&&(d<TODAY||(Date.now()-S.tm[d].s>STALE&&ui.keepGoing!==d))).sort()}
+function markSetTime(d){if(d!==TODAY||S.done[d])return;const t=S.tm[d]=S.tm[d]||{},now=Date.now();if(!t.s)t.s=now;t.l=now;save()}
+function atTime(d,v){const x=pd(d),[h,m]=v.split(':');x.setHours(+h,+m,0,0);return x.getTime()}
+function staleCard(only){return staleSessions(only).map(d=>{const t=S.tm[d],past=d<TODAY;
+  return `<div class="card stack remind" role="alert"><p class="small"><b>Ανοιχτή προπόνηση${past?' · '+fmt(d):''}</b><br>Ξεκίνησε στις ${hm(t.s)}${past?'':', πριν από πάνω από 3 ώρες'} και δεν πατήθηκε «Τέλος».</p>
+   <div class="row">${t.l?`<button class="btn sm pri" data-act="wend" data-v="${d}" data-at="${t.l}">Τέλος στις ${hm(t.l)} (τελευταίο σετ)</button>`:''}${past?`<button class="btn sm" data-act="tmedit" data-v="${d}">Όρισε ώρες</button>`:`<button class="btn sm" data-act="wend" data-v="${d}">Τέλος τώρα</button><button class="btn sm" data-act="keepgo" data-v="${d}">Συνεχίζω</button>`}</div></div>`}).join('')}
+function tmBlock(d){const t=S.tm[d]||{},du=durOf(d),ed=ui.tmEdit===d;if(!S.done[d]&&!ed)return'';
+  let h=`<div class="card stack sess"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><b>${S.done[d]?'✓ Ολοκληρώθηκε':'Ώρες προπόνησης'}</b><br><span class="small ${du?'':'muted'} num">${du?`${hm(t.s)}–${hm(t.e)} · ${durTxt(du)}`:t.s?`Έναρξη ${hm(t.s)} · χωρίς τέλος`:'Χωρίς ώρες'}</span></span>${ed?'':`<button class="btn sm" data-act="tmedit" data-v="${d}">${t.s?'Αλλαγή ωρών':'Πρόσθεσε ώρες'}</button>`}</div>`;
+  if(ed)h+=`<div class="tmrow"><label><span class="small muted">Έναρξη</span><input type="time" id="tm-s" value="${t.s?hm(t.s):''}"></label><label><span class="small muted">Τέλος</span><input type="time" id="tm-e" value="${t.e?hm(t.e):t.l?hm(t.l):''}"></label></div>${ui.tmErr?`<p class="warn" role="alert">${ui.tmErr}</p>`:''}
+   <div class="row"><button class="btn sm pri" data-act="tmsave" data-v="${d}">Αποθήκευση</button><button class="btn sm" data-act="tmcancel">Άκυρο</button>${t.s?`<button class="btn sm" data-act="tmclear" data-v="${d}">Διαγραφή ωρών</button>`:''}</div>`;
+  return h+'</div>'}
+setInterval(()=>{document.querySelectorAll('[data-since]').forEach(e=>e.textContent=clock(Date.now()-+e.dataset.since))},1000);
 function setsDone(id,d,n){const c=(S.logs[id]||{})[d]||[];let k=0;for(let i=0;i<n;i++)if(c[i]&&c[i][1]>0)k++;return k}
 function dayProg(b,d){let t=0,dn=0,ex=0;b.it.forEach(x=>{const k=setsDone(x.id,d,x.s);t+=x.s;dn+=k;if(k>=x.s)ex++});return{t,dn,ex,n:b.it.length}}
-function progHtml(pr){return `<div class="wprog${pr.dn>=pr.t?' all':''}" id="wprog" role="status"><div class="t"><span>${pr.ex}/${pr.n} ασκήσεις${pr.dn>=pr.t?' · έτοιμη!':''}</span><span class="num">${pr.dn}/${pr.t} σετ</span></div><div class="pbar"><i style="width:${pr.t?Math.round(pr.dn/pr.t*100):0}%"></i></div></div>`}
+function progHtml(pr,d){const all=pr.dn>=pr.t,t=S.tm[d]||{},live=d===TODAY&&running(d),canStart=d===TODAY&&!S.done[d]&&!t.s;
+  const wpa=live?`<div class="wpa"><span class="small">${IC.timer}Από ${hm(t.s)} · <b class="num" data-since="${t.s}" aria-hidden="true">${clock(Date.now()-t.s)}</b></span>${all?`<button class="btn sm pri" data-act="wend">Τέλος</button>`:''}</div>`
+    :canStart?`<div class="wpa"><span class="small muted">Η ώρα ξεκινά με «Έναρξη» ή με το πρώτο ✓</span><button class="btn sm pri" data-act="wstart">Έναρξη</button></div>`:'';
+  return `<div class="wprog${all?' all':''}" id="wprog"><div class="t"><span>${pr.ex}/${pr.n} ασκήσεις${all?' · έτοιμη!':''}</span><span class="num">${pr.dn}/${pr.t} σετ</span></div><div class="pbar"><i style="width:${pr.t?Math.round(pr.dn/pr.t*100):0}%"></i></div>${wpa}</div>`}
 const firstNum=s=>{const m=String(s).match(/\d+/);return m?+m[0]:''};
 const pnum=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return n>0?n:0};
 function logSet(id,i,d,kg,r){S.logs[id]=S.logs[id]||{};const day=S.logs[id][d]=S.logs[id][d]||[];while(day.length<=i)day.push([0,0]);day[i]=day[i]||[0,0];
@@ -2121,7 +2152,7 @@ function logSet(id,i,d,kg,r){S.logs[id]=S.logs[id]||{};const day=S.logs[id][d]=S
   if(!day.some(x=>x&&(x[0]||x[1]))){delete S.logs[id][d];if(!Object.keys(S.logs[id]).length)delete S.logs[id]}save()}
 // Ενημερώνει μπάρα προόδου και μετρητές χωρίς νέο render (για να μένει ανοιχτό το πληκτρολόγιο)
 function refreshDay(){if(ui.tab!=='day')return;const d=ui.date,wid=planFor(d);if(!wid)return;const b=build(wid,weekIdx(d)),el=document.getElementById('wprog');
-  if(el)el.outerHTML=progHtml(dayProg(b,d));
+  if(el)el.outerHTML=progHtml(dayProg(b,d),d);
   b.it.forEach(x=>{const k=setsDone(x.id,d,x.s),bd=document.getElementById('exc-'+x.i);if(bd){bd.className='badge '+(k>=x.s?'full':k?'part':'');bd.textContent=k>=x.s?'✓ '+x.s+'/'+x.s:k+'/'+x.s}})}
 function vDay(){
   const d=ui.date,mon=monday(d),i0=dow(d),wp=weekPlan(mon),wid=wp.p[i0],inf=wp.inf[i0],wk=weekIdx(d);
@@ -2140,7 +2171,7 @@ function vDay(){
   const pr=dayProg(b,d);
   if(ui.exD!==d){ui.exD=d;ui.ex=undefined}
   let ok=ui.ex;if(ok===undefined){const f=b.it.find(x=>setsDone(x.id,d,x.s)<x.s);ok=f?wid+':'+f.i:null}
-  h+=progHtml(pr)+(pr.dn?'':`<p class="small muted sethint">Τα κουτάκια έχουν ήδη την πρόταση. Πάτησε ✓ όταν κάνεις το σετ ή άλλαξε πρώτα τα κιλά και τις επαναλήψεις.</p>`)+(d===TODAY?`<div class="rtrow">${IC.timer}<span>Χρονόμετρο διαλείμματος: ${S.set.timer==='off'?'ανενεργό':'ενεργό'}</span><button class="linkbtn" data-act="set" data-k="timer" data-v="${S.set.timer==='off'?'on':'off'}">${S.set.timer==='off'?'Ενεργοποίηση':'Απενεργοποίηση'}</button></div>`:'');
+  h+=staleCard(d)+tmBlock(d)+progHtml(pr,d)+(pr.dn||S.done[d]?'':`<p class="small muted sethint">Τα κουτάκια έχουν ήδη την πρόταση. Πάτησε ✓ όταν κάνεις το σετ ή άλλαξε πρώτα τα κιλά και τις επαναλήψεις.</p>`)+(d===TODAY&&!S.done[d]?`<div class="rtrow">${IC.timer}<span>Χρονόμετρο διαλείμματος: ${S.set.timer==='off'?'ανενεργό':'ενεργό'}</span><button class="linkbtn" data-act="set" data-k="timer" data-v="${S.set.timer==='off'?'on':'off'}">${S.set.timer==='off'?'Ενεργοποίηση':'Απενεργοποίηση'}</button></div>`:'');
   b.it.forEach(x=>{const e=E[x.id],cur=(S.logs[x.id]||{})[d]||[],key=wid+':'+x.i,open=ok===key,k=setsDone(x.id,d,x.s),full=k>=x.s,unit=HOLD.has(x.id)?'″':' επαν.';
     let body='';
     if(open){const g=sug(x,d,wk),pl=prevLog(x.id,d),prp=firstNum(g.rp);
@@ -2160,7 +2191,7 @@ function vDay(){
       <button class="tt" data-act="exopen" data-v="${key}" aria-expanded="${open}"><span style="min-width:0"><span class="exn">${e.n}</span><span class="small muted num">${x.s} × ${x.reps} · ${M[e.p[0]]}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="badge ${full?'full':k?'part':''}" id="exc-${x.i}">${full?'✓ '+x.s+'/'+x.s:k+'/'+x.s}</span>${IC.chev}</span></button></div>
      ${body}</section>`});
   h+=coolCard(W[wid].tag,d);
-  h+=`<button class="btn ${S.done[d]?'':'pri'} block" data-act="done">${S.done[d]?'Αναίρεση ολοκλήρωσης':'Ολοκλήρωση προπόνησης'}</button>`;
+  h+=S.done[d]?`<button class="btn block" data-act="done">Αναίρεση ολοκλήρωσης</button>`:`<button class="btn pri block" data-act="wend">Τέλος προπόνησης</button>`;
   return h}
 function restNote(full){return `<div class="card" style="margin-top:10px"><p class="small"><b>Συμβουλή ξεκούρασης.</b> Η προπόνηση και τις 7 μέρες είναι δική σου επιλογή και δεν σε εμποδίζουμε. Οι ειδικοί όμως συνιστούν συνήθως 1–2 μέρες ξεκούρασης την εβδομάδα και ~48 ώρες ανάμεσα σε προπονήσεις των ίδιων μυϊκών ομάδων, γιατί οι μύες χτίζονται στην ανάρρωση. ${full?'Αν θες, άφησε μία μέρα για ξεκούραση ή ελαφριά δραστηριότητα (περπάτημα, διατάσεις, κινητικότητα). ':''}Αν νιώθεις συνεχή κόπωση, πόνο, κακό ύπνο ή χαμηλή διάθεση, πάρε μια μέρα ανάπαυσης.</p></div>`}
 const planSeg=()=>`<div class="seg" role="tablist" aria-label="Πρόγραμμα">${[['week','Εβδομάδα'],['month','Μήνας']].map(([k,l])=>`<button role="tab" aria-selected="${ui.tab===k}" data-act="tab" data-v="${k}">${l}</button>`).join('')}</div>`;
@@ -2181,6 +2212,7 @@ function vWeek(){
     h+=`<div class="card wday${d===TODAY?' today':''}"><span class="d">${DN[i]}<small class="num">${pd(d).getDate()}/${pd(d).getMonth()+1}</small></span>
      <div style="min-width:0"><select id="day-${i}" data-day="${i}" aria-label="Προπόνηση ${DNF[i]}"><option value="">Ξεκούραση</option>${Object.keys(W).map(k=>`<option value="${k}"${sel===k?' selected':''}>${W[k].n}</option>`).join('')}</select>
       ${wid?`<p class="small muted num" style="margin-top:4px">${W[wid].sub} · περίπου ${build(wid,wk).est}′</p>`:''}
+      ${S.done[d]?`<p class="small okt num" style="margin-top:4px">✓ Ολοκληρώθηκε${durOf(d)?` · ${durTxt(durOf(d))} (${hm(S.tm[d].s)}–${hm(S.tm[d].e)})`:''}</p>`:''}
       ${f.off?`<p class="warn" style="margin-top:4px">Δεν μπορείς αυτή τη μέρα${f.to!=null?` · μετατέθηκε ${DNF[f.to]}`:f.lost?' · δεν χωρά αλλού, παραλείπεται':f.skip?' · παραλείπεται':''}.</p>`:''}
       ${f.from!=null?`<p class="small" style="margin-top:4px">Μετατέθηκε εδώ από ${DNF[f.from]}: ${W[wid].n}.</p>`:''}
       ${wid&&nx&&clash(wid,nx)?`<p class="warn" style="margin-top:4px">Ίδιες μυϊκές ομάδες και την επόμενη μέρα (${DN[(i+1)%7]}).</p>`:''}</div>
@@ -2203,7 +2235,7 @@ function vMonth(){
   for(let w=0;w<4;w++){h+=`<p class="wk">Εβδ. ${w+1} · ${WK(w)[0]} <span style="font-weight:400">— ${WK(w)[1]}</span></p><div class="cal">`;
     const wp=weekPlan(addD(S.start,w*7));
     for(let i=0;i<7;i++){const d=addD(S.start,w*7+i),wid=wp.p[i],dn=S.done[d],off=wp.inf[i].off;
-      h+=`<button class="${wid?'':'rest '}${off?'off ':''}${dn?'done ':''}${d===TODAY?'today':''}" data-act="goto" data-v="${d}" aria-label="${fmt(d)}: ${off?'δεν μπορείς, ':''}${wid?W[wid].n:'Ξεκούραση'}${dn?', ολοκληρώθηκε':''}"><span class="n">${pd(d).getDate()}</span><span class="c">${dn?'✓ ':''}${wid?W[wid].short:off?'✕':'·'}</span></button>`}
+      h+=`<button class="${wid?'':'rest '}${off?'off ':''}${dn?'done ':''}${d===TODAY?'today':''}" data-act="goto" data-v="${d}" aria-label="${fmt(d)}: ${off?'δεν μπορείς, ':''}${wid?W[wid].n:'Ξεκούραση'}${dn?', ολοκληρώθηκε':''}${durOf(d)?', '+durTxt(durOf(d)):''}"><span class="n">${pd(d).getDate()}</span><span class="c">${dn?'✓ ':''}${wid?W[wid].short:off?'✕':'·'}</span>${durOf(d)?`<span class="du num">${Math.round(durOf(d)/60000)}′</span>`:''}</button>`}
     h+='</div>'}
   h+=`<div class="row"><button class="btn" data-act="newcycle">Νέος κύκλος από αυτή την εβδομάδα</button></div>`;
   if(S.set.mode==='dates')h+=offCard();
@@ -2240,6 +2272,17 @@ function vStats(){const H3=t=>`<h3 style="margin-top:6px">${t}</h3>`;
   h+=`${H3('Συνέπεια')}<div class="stat3"><div><b class="num">${days.length}</b><span class="small muted">προπονήσεις συνολικά</span></div><div><b class="num">${thisM}</b><span class="small muted">αυτόν τον μήνα</span></div><div><b class="num">${perW[N-1]}</b><span class="small muted">αυτή την εβδομάδα</span></div></div>
    <div class="stat3"><div><b class="num">${fnum(avg8,1)}</b><span class="small muted">μέσος όρος/εβδ. (8 εβδ.)</span></div><div><b class="num">${streak}</b><span class="small muted">εβδομάδες στη σειρά</span></div><div><b class="num">${pl?Math.round(dn/pl*100)+'%':'—'}</b><span class="small muted">τήρηση πλάνου (5 εβδ.)</span></div></div>
    <div class="card"><p class="small muted">Προπονήσεις ανά εβδομάδα (από Δευτέρα)</p>${barChart(perW,lab,N-1)}</div>`;
+  // Διάρκεια
+  const ses=Object.keys(S.tm).filter(d=>d<=TODAY&&durOf(d)).sort();
+  if(!ses.length)h+=`${H3('Διάρκεια')}<p class="small muted">Πάτησε «Έναρξη» (ή ✓ στο πρώτο σετ) και «Τέλος προπόνησης» για να καταγράφεται η διάρκεια.</p>`;
+  else{const last=ses.slice(-8),avg=last.reduce((a,d)=>a+durOf(d),0)/last.length,
+      ests=last.map(d=>{const w=S.done[d]&&W[S.done[d]]?S.done[d]:planFor(d);return w?build(w,weekIdx(d)).est*60000:null}).filter(Boolean),
+      ea=ests.length?ests.reduce((a,b)=>a+b,0)/ests.length:null,df=ea?Math.round((avg-ea)/60000):null,
+      mMs=ses.filter(d=>d>=mStart).reduce((a,d)=>a+durOf(d),0),tl=ses.slice(-12);
+    h+=`${H3('Διάρκεια')}<div class="stat3"><div><b class="num">${Math.round(avg/60000)}′</b><span class="small muted">μέση διάρκεια (${last.length} τελευτ.)</span></div>
+     <div><b class="num">${df==null?'—':(df>0?'+':df<0?'−':'')+Math.abs(df)+'′'}</b><span class="small muted">σε σχέση με τον εκτιμώμενο χρόνο</span></div>
+     <div><b class="num">${fnum(mMs/3600e3,1)}</b><span class="small muted">ώρες αυτόν τον μήνα</span></div></div>
+     <div class="card"><p class="small muted">Διάρκεια ανά προπόνηση, σε λεπτά (τελευταίες ${tl.length})</p>${barChart(tl.map(d=>Math.round(durOf(d)/60000)),tl.map(d=>{const x=pd(d);return x.getDate()+'/'+(x.getMonth()+1)}),tl.length-1,'′')}</div>`}
   // Όγκος
   const vol=wks.map(m=>{let v=0;for(let j=0;j<7;j++)setsOn(addD(m,j)).forEach(x=>v+=x.w*x.r);return Math.round(v)}),setsW=wks.map(m=>{let n=0;for(let j=0;j<7;j++)n+=setsOn(addD(m,j)).length;return n});
   const upTo=dow(TODAY),volPrevSame=(()=>{let v=0;for(let j=0;j<=upTo;j++)setsOn(addD(wks[N-2],j)).forEach(x=>v+=x.w*x.r);return Math.round(v)})();
@@ -2849,7 +2892,7 @@ document.addEventListener('click',ev=>{
   if(a==='ck'){const id=v,i=+b.dataset.i,d=ui.date,c=((S.logs[id]||{})[d]||[])[i],js=ui.justSaved;ui.justSaved=null;
     const was=!!(c&&c[1]>0),recent=js&&js.k===id+':'+i&&Date.now()-js.t<900;
     if(was&&!recent)logSet(id,i,d,null,0);
-    else if(!was){const kI=document.getElementById(`w-${id}-${i}`),rI=document.getElementById(`r-${id}-${i}`),r=pnum(rI&&rI.value);if(!(r>0)){if(rI)rI.focus();return}if(kI&&!kI.value.trim()&&!(BWO.has(id)||E[id].bw||BWX[id])){kI.focus();return}logSet(id,i,d,pnum(kI&&kI.value),r);startRest(id)}
+    else if(!was){const kI=document.getElementById(`w-${id}-${i}`),rI=document.getElementById(`r-${id}-${i}`),r=pnum(rI&&rI.value);if(!(r>0)){if(rI)rI.focus();return}if(kI&&!kI.value.trim()&&!(BWO.has(id)||E[id].bw||BWX[id])){kI.focus();return}logSet(id,i,d,pnum(kI&&kI.value),r);markSetTime(d);startRest(id)}
     if(was&&!recent&&RT)stopRest();
     const wid=planFor(d);if(wid){const bb=build(wid,weekIdx(d)),x=bb.it.find(z=>z.id===id);
       if(x&&setsDone(id,d,x.s)>=x.s&&(!was||recent)){const nx=bb.it.find(z=>setsDone(z.id,d,z.s)<z.s);ui.ex=nx?wid+':'+nx.i:null;ui.exD=d;if(nx)ui.scrollTo='ex-'+nx.i}}}
@@ -2858,7 +2901,21 @@ document.addEventListener('click',ev=>{
   if(a==='cat')ui.cat=v;
   if(a==='swap')ui.swap=ui.swap===v?null:v;
   if(a==='pick'){const w=b.dataset.w,i=b.dataset.i;S.swaps[w]=S.swaps[w]||{};if(v)S.swaps[w][i]=v;else delete S.swaps[w][i];ui.swap=null;save()}
-  if(a==='done'){if(S.done[ui.date])delete S.done[ui.date];else{S.done[ui.date]=planFor(ui.date);stopRest()}save()}
+  if(a==='done'){const d=ui.date;if(S.done[d]){delete S.done[d];if(S.tm[d])delete S.tm[d].e}else{S.done[d]=planFor(d);stopRest()}save()}
+  if(a==='wstart'){S.tm[TODAY]=Object.assign(S.tm[TODAY]||{},{s:Date.now()});save()}
+  if(a==='wend'){const d=v||ui.date,t=S.tm[d]||{},at=b.dataset.at?+b.dataset.at:d===TODAY?Date.now():null;
+    if(at&&t.s&&at>t.s){t.e=at;S.tm[d]=t}
+    const w=planFor(d);if(w)S.done[d]=w;if(d===TODAY)stopRest();ui.keepGoing=null;save()}
+  if(a==='keepgo')ui.keepGoing=v;
+  if(a==='tmedit'){ui.tmEdit=v;ui.tmErr=null;if(ui.date!==v||ui.tab!=='day'){ui.date=v;ui.tab='day';window.scrollTo(0,0)}}
+  if(a==='tmcancel'){ui.tmEdit=null;ui.tmErr=null}
+  if(a==='tmclear'){delete S.tm[v];ui.tmEdit=null;ui.tmErr=null;save()}
+  if(a==='tmsave'){const d=v,sv=(document.getElementById('tm-s')||{}).value,ev=(document.getElementById('tm-e')||{}).value;
+    if(!sv||!ev)ui.tmErr='Συμπλήρωσε και τις δύο ώρες.';
+    else{const s0=atTime(d,sv);let e0=atTime(d,ev);if(e0<=s0)e0+=864e5;
+      if(e0-s0>6*3600e3)ui.tmErr='Η διάρκεια βγαίνει πάνω από 6 ώρες. Έλεγξε τις ώρες.';
+      else if(s0>Date.now())ui.tmErr='Η έναρξη είναι στο μέλλον.';
+      else{S.tm[d]=Object.assign(S.tm[d]||{},{s:s0,e:e0});const w=planFor(d);if(!S.done[d]&&w)S.done[d]=w;ui.tmEdit=null;ui.tmErr=null;save()}}}
   if(a==='mv'){const i=+b.dataset.i,j=i+ +v;if(j>=0&&j<7){if(perWeek()){const mon=monday(ui.date),q=S.wk[mon]||weekPlan(mon).p;[q[i],q[j]]=[q[j],q[i]];S.wk[mon]=q}else[S.days[i],S.days[j]]=[S.days[j],S.days[i]];save()}}
   if(a==='wkreset'){delete S.wk[monday(ui.date)];save()}
   if(a==='wavail'){const mon=monday(ui.date),q=waFor(mon).slice();q[+v]=q[+v]?0:1;S.wa[mon]=q;save()}
@@ -2916,7 +2973,7 @@ document.addEventListener('change',ev=>{
     const c=((S.logs[id]||{})[d]||[])[i],done=!!(c&&c[1]>0);
     t.classList.remove('pre');if(done){[kI,rI].forEach(x=>{if(x){x.classList.remove('pre');x.classList.add('ok')}})}else if(rI)rI.classList.remove('ok');
     const ck=document.querySelector(`[data-act=ck][data-v="${id}"][data-i="${i}"]`);if(ck)ck.setAttribute('aria-pressed',done);
-    ui.justSaved={k:id+':'+i,t:Date.now()};refreshDay();if(done&&!was0)startRest(id)}});
+    ui.justSaved={k:id+':'+i,t:Date.now()};if(done&&!was0){markSetTime(d);startRest(id)}refreshDay()}});
 document.addEventListener('focusin',ev=>{const t=ev.target;if(t.matches&&t.matches('.sets2 input'))setTimeout(()=>{try{t.select()}catch(e){}},0)});
 document.addEventListener('keydown',ev=>{if(anim.id===null)return;if(ev.key==='Escape')return closeEx();
   if((ev.key==='ArrowLeft'||ev.key==='ArrowRight')&&!/^(INPUT|SELECT|TEXTAREA)$/.test((ev.target.tagName||''))&&!ev.altKey&&!ev.metaKey&&!ev.ctrlKey){ev.preventDefault();navEx(ev.key==='ArrowLeft'?-1:1)}});

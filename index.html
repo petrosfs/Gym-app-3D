@@ -281,6 +281,18 @@ html{-webkit-tap-highlight-color:transparent}
 .ck .ico{width:22px;height:22px;stroke-width:2.6}
 .ck[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:var(--surface)}
 .sethint{margin-top:-4px}
+.rtrow{display:flex;align-items:center;gap:8px;margin-top:-4px;color:var(--muted);font-size:13px}
+.rtrow .ico{width:18px;height:18px}
+#rtimer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tbh) + env(safe-area-inset-bottom,0px) + 10px);z-index:13;width:min(560px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:18px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px -12px rgb(0 0 0/.5)}
+#rtimer[hidden]{display:none}
+#rtimer .tm{font:800 30px/1 var(--display);font-variant-numeric:tabular-nums;min-width:66px}
+#rtimer .lb{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font:600 12px var(--text)}
+#rtimer .lb span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85;line-height:1.3}
+#rtimer .pbar{color:var(--accent2);height:6px}
+#rtimer button{background:color-mix(in srgb,var(--bg) 16%,transparent);color:var(--bg);border:0;border-radius:11px;min-width:44px;height:42px;font:700 13px var(--text);cursor:pointer;padding:0 8px}
+#rtimer.end{background:var(--ok)}
+#rtimer.end .pbar{display:none}
+body.rt-on .wrap{padding-bottom:calc(var(--tbh) + env(safe-area-inset-bottom,0px) + 104px)}
 
 /* ===== Στυλ 2: Αθλητικό (σκούρο, έντονο) ===== */
 :root[data-style="sport"]{--r:12px;--shadow:none}
@@ -346,6 +358,7 @@ html{-webkit-tap-highlight-color:transparent}
   <main id="root" class="stack"></main>
 </div>
 <nav class="tabbar" id="tabs" aria-label="Ενότητες"></nav>
+<div id="rtimer" role="timer" aria-live="off" hidden></div>
 <div id="ov" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -1802,7 +1815,7 @@ function weekPlan(mon){let p=basePlan(mon);const planned=!!p;if(!p)p=Array(7).fi
   return{p,inf,planned}}
 const planFor=d=>weekPlan(monday(d)).p[dow(d)];
 function setDay(mon,i,val){const p=S.wk[mon]||weekPlan(mon).p;p[i]=val;S.wk[mon]=p}
-function fresh(){const set={sex:'f',exp:null,level:'int',goal:'both',mins:75,avail:[1,1,1,1,1,1,0],n:0,bwEvery:14,h:null,age:null,ag:null,cool:'on',mode:'fixed',modeFrom:null,style:'classic',theme:'auto'};return{v:1,set,days:suggest(set),swaps:{},start:monday(TODAY),logs:{},done:{},bw:[],ms:[],off:{},wk:{},wa:{},t:0}}
+function fresh(){const set={sex:'f',exp:null,level:'int',goal:'both',mins:75,avail:[1,1,1,1,1,1,0],n:0,bwEvery:14,h:null,age:null,ag:null,cool:'on',mode:'fixed',modeFrom:null,style:'classic',theme:'auto',timer:'off'};return{v:1,set,days:suggest(set),swaps:{},start:monday(TODAY),logs:{},done:{},bw:[],ms:[],off:{},wk:{},wa:{},t:0}}
 function norm(r){const f=fresh();if(!r||typeof r!=='object')return f;
   const o=Object.assign(f,r);o.set=Object.assign(fresh().set,r.set||{});
   if(!Array.isArray(o.days)||o.days.length!==7)o.days=suggest(o.set);
@@ -1812,6 +1825,7 @@ function norm(r){const f=fresh();if(!r||typeof r!=='object')return f;
   if(o.set.cool!=='on'&&o.set.cool!=='off')o.set.cool='on';
   if(!['classic','sport','min'].includes(o.set.style))o.set.style='classic';
   if(!['auto','light','dark'].includes(o.set.theme))o.set.theme='auto';
+  if(!['off','on','sound'].includes(o.set.timer))o.set.timer='off';
   for(const m in o.wk){if(!Array.isArray(o.wk[m])||o.wk[m].length!==7)delete o.wk[m];else o.wk[m]=o.wk[m].map(x=>W[x]?x:null)}
   for(const m in o.wa)if(!Array.isArray(o.wa[m])||o.wa[m].length!==7)delete o.wa[m];
   for(const d in o.off)if(o.off[d]!=='move'&&o.off[d]!=='skip')delete o.off[d];
@@ -1928,9 +1942,9 @@ const BWX={pullup:1,dips:1};
 const bwLast=()=>S.bw.length?S.bw[S.bw.length-1]:null;
 const bwAt=d=>{let v=null;for(const x of S.bw)if(x.d<=d)v=x.kg;return v||(S.bw[0]?S.bw[0].kg:null)};
 const bwDue=()=>{const l=bwLast();return!l||(pd(TODAY)-pd(l.d))/864e5>=S.set.bwEvery};
-function bwForm(id){const l=bwLast();return `<div class="row"><input id="${id}" class="bwin" inputmode="decimal" placeholder="${l?String(l.kg).replace('.',','):'π.χ. 62,5'}" aria-label="Σωματικό βάρος σε κιλά"><span class="muted">kg</span><button class="btn sm pri" data-act="bw" data-v="${id}">Καταγραφή</button></div>${ui.bwErr===id?'<p class="warn">Γράψε το βάρος σε κιλά, για παράδειγμα 62,5.</p>':''}`}
+function bwForm(id){const l=bwLast();return `<div class="row"><input id="${id}" class="bwin" inputmode="decimal" placeholder="${l?String(l.kg).replace('.',','):'κιλά'}" aria-label="Σωματικό βάρος σε κιλά"><span class="muted">kg</span><button class="btn sm pri" data-act="bw" data-v="${id}">Καταγραφή</button></div>${ui.bwErr===id?'<p class="warn">Γράψε το βάρος σε κιλά, για παράδειγμα 62,5.</p>':''}`}
 const fnum=(x,d=1)=>x.toFixed(d).replace('.',',');
-function htForm(id){const h=S.set.h;return `<div class="row"><input id="${id}" class="bwin" inputmode="numeric" placeholder="${h?h:'π.χ. 168'}" aria-label="Ύψος σε εκατοστά"><span class="muted">cm</span><button class="btn sm pri" data-act="ht" data-v="${id}">Αποθήκευση</button></div>${ui.htErr===id?'<p class="warn">Γράψε το ύψος σε εκατοστά, για παράδειγμα 168.</p>':''}`}
+function htForm(id){const h=S.set.h;return `<div class="row"><input id="${id}" class="bwin" inputmode="numeric" placeholder="${h?h:'εκατοστά'}" aria-label="Ύψος σε εκατοστά"><span class="muted">cm</span><button class="btn sm pri" data-act="ht" data-v="${id}">Αποθήκευση</button></div>${ui.htErr===id?'<p class="warn">Γράψε το ύψος σε εκατοστά, για παράδειγμα 168.</p>':''}`}
 const AGS={u18:'Κάτω των 18','18-29':'18–29','30-39':'30–39','40-49':'40–49','50-64':'50–64','65p':'65 και άνω'};
 function ageInfo(){const a=S.set.age,g=S.set.ag;
   if(a>0)return{known:true,minor:a<18,senior:a>=65};
@@ -2030,7 +2044,7 @@ const IC={home:ico('<path d="M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4.
   user:ico('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.8 4.2-5.8 7.5-5.8s6.3 2 7.5 5.8"/>'),
   chart:ico('<path d="M4 20h16M7 16.5V11M12 16.5V6.5M17 16.5v-4"/>'),
   chev:ico('<path d="m6 9 6 6 6-6"/>','chev'),go:ico('<path d="m9 6 6 6-6 6"/>','go'),
-  check:ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),scale:ico('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5a4 4 0 0 1 6 0l-2 2"/>')};
+  check:ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),timer:ico('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5"/>'),scale:ico('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5a4 4 0 0 1 6 0l-2 2"/>')};
 const LOGO='<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="108" fill="var(--accent)"/><g fill="var(--accent-ink)"><rect x="96" y="238" width="320" height="36" rx="12"/><rect x="138" y="156" width="46" height="200" rx="16"/><rect x="328" y="156" width="46" height="200" rx="16"/><rect x="92" y="196" width="34" height="120" rx="12"/><rect x="386" y="196" width="34" height="120" rx="12"/></g></svg>';
 const NAV=[['home','Αρχική',IC.home],['day','Σήμερα',IC.dumb],['plan','Πρόγραμμα',IC.cal],['lib','Ασκήσεις',IC.book],['me','Προφίλ',IC.user]];
 const STYLES={classic:'Κλασικό',sport:'Αθλητικό',min:'Μινιμαλιστικό'},THEMES={auto:'Αυτόματο',light:'Φωτεινό',dark:'Σκούρο'};
@@ -2080,6 +2094,26 @@ function vHome(){
     <button data-act="tab" data-v="month"><span class="qi">${IC.cal}</span><span><b>Μηνιαίο πλάνο</b><span class="small muted">Κύκλος 4 εβδομάδων</span></span>${IC.go}</button>
    </div>`;
   return h}
+// ---------- Χρονόμετρο διαλείμματος (προαιρετικό, από Ρυθμίσεις ή από το «Σήμερα») ----------
+let RT=null,RTi=0,AC=null;
+const mmss=t=>{t=Math.max(0,Math.ceil(t/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function beep(){if(S.set.timer!=='sound'||!AC)return;try{[0,.25].forEach(o=>{const g=AC.createGain(),os=AC.createOscillator();os.frequency.value=880;g.gain.setValueAtTime(.0001,AC.currentTime+o);g.gain.exponentialRampToValueAtTime(.3,AC.currentTime+o+.02);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+o+.18);os.connect(g).connect(AC.destination);os.start(AC.currentTime+o);os.stop(AC.currentTime+o+.2)})}catch(e){}}
+function startRest(id){if(S.set.timer==='off'||ui.date!==TODAY)return;const wid=planFor(TODAY);if(!wid)return;const bb=build(wid,weekIdx(TODAY));
+  if(dayProg(bb,TODAY).dn>=dayProg(bb,TODAY).t)return stopRest();
+  const x=bb.it.find(z=>z.id===id);if(!x)return;
+  if(S.set.timer==='sound'&&!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
+  RT={end:Date.now()+x.rest*1000,total:x.rest*1000,n:E[id].n,done:0};tickRest();clearInterval(RTi);RTi=setInterval(tickRest,250)}
+function stopRest(){RT=null;clearInterval(RTi);const el=document.getElementById('rtimer');if(el){el.hidden=true;el.className=''}document.body.classList.remove('rt-on')}
+function tickRest(){const el=document.getElementById('rtimer');if(!RT||!el)return;const left=RT.end-Date.now();
+  if(left<=0&&!RT.done){RT.done=Date.now();try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}beep()}
+  if(RT.done&&Date.now()-RT.done>6000)return stopRest();
+  el.hidden=false;document.body.classList.add('rt-on');el.className=RT.done?'end':'';
+  const pc=Math.min(100,Math.max(0,(1-left/RT.total)*100));
+  const html=RT.done?`<div class="tm">0:00</div><div class="lb"><span>Ώρα για το επόμενο σετ</span></div><button data-act="rt" data-v="x" aria-label="Κλείσιμο χρονομέτρου">✕</button>`
+    :`<div class="tm">${mmss(left)}</div><div class="lb"><span>Διάλειμμα · ${RT.n}</span><div class="pbar"><i style="width:${pc.toFixed(1)}%"></i></div></div><button data-act="rt" data-v="-15" aria-label="15 δευτερόλεπτα λιγότερα">−15</button><button data-act="rt" data-v="15" aria-label="15 δευτερόλεπτα περισσότερα">+15</button><button data-act="rt" data-v="x" aria-label="Τέλος διαλείμματος">✕</button>`;
+  if(el.dataset.h!==(RT.done?'e':'r')){el.innerHTML=html;el.dataset.h=RT.done?'e':'r'}
+  else{const t=el.querySelector('.tm'),i=el.querySelector('.pbar i');if(t)t.textContent=RT.done?'0:00':mmss(left);if(i)i.style.width=pc.toFixed(1)+'%'}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickRest()});
 function setsDone(id,d,n){const c=(S.logs[id]||{})[d]||[];let k=0;for(let i=0;i<n;i++)if(c[i]&&c[i][1]>0)k++;return k}
 function dayProg(b,d){let t=0,dn=0,ex=0;b.it.forEach(x=>{const k=setsDone(x.id,d,x.s);t+=x.s;dn+=k;if(k>=x.s)ex++});return{t,dn,ex,n:b.it.length}}
 function progHtml(pr){return `<div class="wprog${pr.dn>=pr.t?' all':''}" id="wprog" role="status"><div class="t"><span>${pr.ex}/${pr.n} ασκήσεις${pr.dn>=pr.t?' · έτοιμη!':''}</span><span class="num">${pr.dn}/${pr.t} σετ</span></div><div class="pbar"><i style="width:${pr.t?Math.round(pr.dn/pr.t*100):0}%"></i></div></div>`}
@@ -2109,7 +2143,7 @@ function vDay(){
   const pr=dayProg(b,d);
   if(ui.exD!==d){ui.exD=d;ui.ex=undefined}
   let ok=ui.ex;if(ok===undefined){const f=b.it.find(x=>setsDone(x.id,d,x.s)<x.s);ok=f?wid+':'+f.i:null}
-  h+=progHtml(pr)+(pr.dn?'':`<p class="small muted sethint">Τα κουτάκια έχουν ήδη την πρόταση. Πάτησε ✓ όταν κάνεις το σετ ή άλλαξε πρώτα τα κιλά και τις επαναλήψεις.</p>`);
+  h+=progHtml(pr)+(pr.dn?'':`<p class="small muted sethint">Τα κουτάκια έχουν ήδη την πρόταση. Πάτησε ✓ όταν κάνεις το σετ ή άλλαξε πρώτα τα κιλά και τις επαναλήψεις.</p>`)+(d===TODAY?`<div class="rtrow">${IC.timer}<span>Χρονόμετρο διαλείμματος: ${S.set.timer==='off'?'ανενεργό':'ενεργό'}</span><button class="linkbtn" data-act="set" data-k="timer" data-v="${S.set.timer==='off'?'on':'off'}">${S.set.timer==='off'?'Ενεργοποίηση':'Απενεργοποίηση'}</button></div>`:'');
   b.it.forEach(x=>{const e=E[x.id],cur=(S.logs[x.id]||{})[d]||[],key=wid+':'+x.i,open=ok===key,k=setsDone(x.id,d,x.s),full=k>=x.s,unit=HOLD.has(x.id)?'″':' επαν.';
     let body='';
     if(open){const g=sug(x,d,wk),pl=prevLog(x.id,d),prp=firstNum(g.rp);
@@ -2262,7 +2296,7 @@ function vMe(){
   const s=S.set,rn=recN(s),av=s.avail.filter(Boolean).length;
   const opt=(k,o)=>`<div class="opt">${Object.keys(o).map(v=>`<button aria-pressed="${String(s[k])===v}" data-act="set" data-k="${k}" data-v="${v}">${o[v]}</button>`).join('')}</div>`;
   const SEC=[['set','Στοιχεία'],['body','Σώμα'],['stats','Στατιστικά'],['app','Ρυθμίσεις']],sec=SEC.some(x=>x[0]===ui.meSec)?ui.meSec:'set';
-  const DESC={set:'Με βάση αυτά προτείνεται ο αριθμός των προπονήσεων, οι επαναλήψεις και ο όγκος.',body:'Σωματικό βάρος, ύψος και προαιρετικές μετρήσεις.',stats:'',app:'Εμφάνιση της εφαρμογής και αντίγραφο ασφαλείας.'};
+  const DESC={set:'Με βάση αυτά προτείνεται ο αριθμός των προπονήσεων, οι επαναλήψεις και ο όγκος.',body:'Σωματικό βάρος, ύψος και προαιρετικές μετρήσεις.',stats:'',app:'Εμφάνιση, χρονόμετρο διαλείμματος και αντίγραφο ασφαλείας.'};
   const segH=`<div class="seg" role="tablist" aria-label="Ενότητες προφίλ">${SEC.map(([k,l])=>`<button role="tab" aria-selected="${sec===k}" data-act="mesec" data-v="${k}">${l}</button>`).join('')}</div>`;
   const top=`${segH}<div class="head"><span class="eyebrow">Προφίλ</span><h1>${{set:'Στοιχεία προπόνησης',body:'Σώμα',stats:'Στατιστικά',app:'Ρυθμίσεις'}[sec]}</h1>${DESC[sec]?`<p class="muted">${DESC[sec]}</p>`:''}</div>`;
   if(sec==='stats')return segH+vStats().replace('<h2>Στατιστικά</h2>','<div class="head"><span class="eyebrow">Προφίλ</span><h1>Στατιστικά</h1></div>');
@@ -2270,6 +2304,7 @@ function vMe(){
     <div class="field"><span>Στυλ εμφάνισης</span>${opt('style',STYLES)}<p class="small muted">${{classic:'Καθαρές κάρτες με ήπιες σκιές. Η προεπιλογή.',sport:'Σκούρο φόντο, έντονες αντιθέσεις και μεγάλα νούμερα.',min:'Λιγότερα πλαίσια, απλή γραμματοσειρά και περισσότερος κενός χώρος.'}[s.style]}</p></div>
     <div class="field"><span>Θέμα</span>${opt('theme',THEMES)}<p class="small muted">Το «Αυτόματο» ακολουθεί τη ρύθμιση της συσκευής.</p></div>
     ${s.sex==='m'?`<div class="field"><span>Χρώμα θέματος</span>${opt('tone',{red:'Μπορντό',blue:'Μπλε',gray:'Γκρι'})}</div>`:''}</div>
+   <div class="card stack"><div class="field"><span>Χρονόμετρο διαλείμματος</span>${opt('timer',{off:'Ανενεργό',on:'Με δόνηση',sound:'Με ήχο και δόνηση'})}<p class="small muted">Ξεκινά μόνο του όταν πατάς ✓ σε σετ της σημερινής προπόνησης, με το διάλειμμα της άσκησης. Μπορείς να προσθέσεις ή να αφαιρέσεις 15″. Η δόνηση δεν υποστηρίζεται στο iPhone. Αν η οθόνη σβήσει, το χρονόμετρο συνεχίζει, αλλά η ειδοποίηση έρχεται όταν ξανανοίξεις την εφαρμογή.</p></div></div>
    <div class="card stack"><div class="field"><span>Αντίγραφο ασφαλείας</span>
     <p class="small muted">${bkText()} Τα δεδομένα αποθηκεύονται μόνο σε αυτή τη συσκευή. Πάρε αντίγραφο τακτικά, τουλάχιστον μία φορά την εβδομάδα, και φύλαξέ το σε άλλο μέρος.</p>
     <div class="row"><button class="btn pri" data-act="bkexport">Εξαγωγή</button><button class="btn" data-act="bkimport">Εισαγωγή</button></div>
@@ -2813,10 +2848,12 @@ document.addEventListener('click',ev=>{
   if(a==='tab'){const t=v==='plan'?ui.plan:v;if(t==='week'||t==='month')ui.plan=t;ui.tab=t;ui.swap=null;if(t==='day'&&b.closest('nav'))ui.date=TODAY;window.scrollTo(0,0)}
   if(a==='mesec'){ui.meSec=v;window.scrollTo(0,0)}
   if(a==='exopen'){const c=document.querySelector('.exc.open [data-act=exopen]');ui.ex=c&&c.dataset.v===v?null:v;ui.exD=ui.date;ui.swap=null;if(ui.ex)ui.scrollTo='ex-'+v.split(':')[1]}
+  if(a==='rt'){if(!RT)return;if(v==='x')return stopRest();RT.end+= +v*1000;RT.total=Math.max(RT.total,RT.end-Date.now());if(RT.end-Date.now()<=0)RT.end=Date.now();return tickRest()}
   if(a==='ck'){const id=v,i=+b.dataset.i,d=ui.date,c=((S.logs[id]||{})[d]||[])[i],js=ui.justSaved;ui.justSaved=null;
     const was=!!(c&&c[1]>0),recent=js&&js.k===id+':'+i&&Date.now()-js.t<900;
     if(was&&!recent)logSet(id,i,d,null,0);
-    else if(!was){const kI=document.getElementById(`w-${id}-${i}`),rI=document.getElementById(`r-${id}-${i}`),r=pnum(rI&&rI.value);if(!(r>0)){if(rI)rI.focus();return}if(kI&&!kI.value.trim()&&!(BWO.has(id)||E[id].bw||BWX[id])){kI.focus();return}logSet(id,i,d,pnum(kI&&kI.value),r)}
+    else if(!was){const kI=document.getElementById(`w-${id}-${i}`),rI=document.getElementById(`r-${id}-${i}`),r=pnum(rI&&rI.value);if(!(r>0)){if(rI)rI.focus();return}if(kI&&!kI.value.trim()&&!(BWO.has(id)||E[id].bw||BWX[id])){kI.focus();return}logSet(id,i,d,pnum(kI&&kI.value),r);startRest(id)}
+    if(was&&!recent&&RT)stopRest();
     const wid=planFor(d);if(wid){const bb=build(wid,weekIdx(d)),x=bb.it.find(z=>z.id===id);
       if(x&&setsDone(id,d,x.s)>=x.s&&(!was||recent)){const nx=bb.it.find(z=>setsDone(z.id,d,z.s)<z.s);ui.ex=nx?wid+':'+nx.i:null;ui.exD=d;if(nx)ui.scrollTo='ex-'+nx.i}}}
   if(a==='date')ui.date=addD(ui.date,+v);
@@ -2877,11 +2914,12 @@ document.addEventListener('change',ev=>{
   if(t.dataset.log){const id=t.dataset.log,i=+t.dataset.i,f=+t.dataset.f,d=ui.date;
     const kI=document.getElementById(`w-${id}-${i}`),rI=document.getElementById(`r-${id}-${i}`);
     // Οι επαναλήψεις ολοκληρώνουν το σετ μαζί με τα κιλά που φαίνονται· τα κιλά μόνα τους δεν το ολοκληρώνουν
+    const c0=((S.logs[id]||{})[d]||[])[i],was0=!!(c0&&c0[1]>0);
     if(f===1)logSet(id,i,d,pnum(kI&&kI.value),pnum(t.value));else logSet(id,i,d,pnum(t.value),null);
     const c=((S.logs[id]||{})[d]||[])[i],done=!!(c&&c[1]>0);
     t.classList.remove('pre');if(done){[kI,rI].forEach(x=>{if(x){x.classList.remove('pre');x.classList.add('ok')}})}else if(rI)rI.classList.remove('ok');
     const ck=document.querySelector(`[data-act=ck][data-v="${id}"][data-i="${i}"]`);if(ck)ck.setAttribute('aria-pressed',done);
-    ui.justSaved={k:id+':'+i,t:Date.now()};refreshDay()}});
+    ui.justSaved={k:id+':'+i,t:Date.now()};refreshDay();if(done&&!was0)startRest(id)}});
 document.addEventListener('focusin',ev=>{const t=ev.target;if(t.matches&&t.matches('.sets2 input'))setTimeout(()=>{try{t.select()}catch(e){}},0)});
 document.addEventListener('keydown',ev=>{if(anim.id===null)return;if(ev.key==='Escape')return closeEx();
   if((ev.key==='ArrowLeft'||ev.key==='ArrowRight')&&!/^(INPUT|SELECT|TEXTAREA)$/.test((ev.target.tagName||''))&&!ev.altKey&&!ev.metaKey&&!ev.ctrlKey){ev.preventDefault();navEx(ev.key==='ArrowLeft'?-1:1)}});

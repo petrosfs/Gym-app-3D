@@ -8,16 +8,27 @@
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/sima.png" width="220" alt="Προπόνηση της ημέρας"><br><sub>Προπόνηση της ημέρας</sub></td>
-    <td align="center"><img src="screenshots/evdomada.png" width="220" alt="Εβδομαδιαίο πρόγραμμα"><br><sub>Εβδομαδιαίο πρόγραμμα</sub></td>
-    <td align="center"><img src="screenshots/askisi-3d.png" width="220" alt="3D κίνηση της άσκησης"><br><sub>3D κίνηση της άσκησης</sub></td>
+    <td align="center"><img src="screenshots/arxiki.png" width="220" alt="Αρχική"><br><sub>Αρχική</sub></td>
+    <td align="center"><img src="screenshots/sima.png" width="220" alt="Σημερινή προπόνηση"><br><sub>Σημερινή προπόνηση</sub></td>
+    <td align="center"><img src="screenshots/xronometro.png" width="220" alt="Χρονόμετρο διαλείμματος (προαιρετικό)"><br><sub>Χρονόμετρο διαλείμματος (προαιρετικό)</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="screenshots/mues.png" width="220" alt="Ανατομικό μοντέλο μυών"><br><sub>Μύες που δουλεύουν</sub></td>
-    <td align="center"><img src="screenshots/antigrafo.png" width="220" alt="Αντίγραφο ασφαλείας"><br><sub>Αντίγραφο ασφαλείας</sub></td>
-    <td align="center"><img src="screenshots/deiktes.png" width="220" alt="Ηλικία, ΔΜΣ και δείκτες"><br><sub>Δείκτες υγείας (προαιρετικοί)</sub></td>
+    <td align="center"><img src="screenshots/evdomada.png" width="220" alt="Εβδομαδιαίο πρόγραμμα"><br><sub>Εβδομαδιαίο πρόγραμμα</sub></td>
+    <td align="center"><img src="screenshots/askisi-3d.png" width="220" alt="3D κίνηση της άσκησης"><br><sub>3D κίνηση της άσκησης</sub></td>
+    <td align="center"><img src="screenshots/mues.png" width="220" alt="Μύες που δουλεύουν"><br><sub>Μύες που δουλεύουν</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/statistika.png" width="220" alt="Στατιστικά"><br><sub>Στατιστικά</sub></td>
+    <td align="center"><img src="screenshots/deiktes.png" width="220" alt="Σώμα και δείκτες (προαιρετικοί)"><br><sub>Σώμα και δείκτες (προαιρετικοί)</sub></td>
+    <td align="center"><img src="screenshots/rythmiseis.png" width="220" alt="Ρυθμίσεις: στυλ, θέμα, χρονόμετρο, αντίγραφο"><br><sub>Ρυθμίσεις: στυλ, θέμα, χρονόμετρο, αντίγραφο</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/stil-athlitiko.png" width="220" alt="Στυλ «Αθλητικό»"><br><sub>Στυλ «Αθλητικό»</sub></td>
+    <td align="center"><img src="screenshots/stil-minimal.png" width="220" alt="Στυλ «Μινιμαλιστικό»"><br><sub>Στυλ «Μινιμαλιστικό»</sub></td>
   </tr>
 </table>
+
+<sub>Οι εικόνες έχουν δεδομένα επίδειξης.</sub>
 
 ## Εγκατάσταση στο κινητό (PWA)
 
@@ -31,6 +42,7 @@
 - **Αρχική:** η σημερινή προπόνηση με την πρόοδό της, η εβδομάδα με μια ματιά, προπονήσεις της εβδομάδας, εβδομάδες στη σειρά και σωματικό βάρος. Το logo πάνω αριστερά οδηγεί πάντα εδώ.
 - **Κάτω μπάρα:** Αρχική, Σήμερα, Πρόγραμμα (Εβδομάδα / Μήνας), Ασκήσεις, Προφίλ.
 - **Σήμερα:** κάθε άσκηση είναι κάρτα που ανοίγει και κλείνει. Ανοιχτή είναι η πρώτη που δεν έχει τελειώσει. Τα κουτάκια έχουν ήδη την πρόταση (ή τα κιλά του προηγούμενου σετ της ημέρας). Με ✓ το σετ καταγράφεται και, όταν τελειώσουν τα σετ, ανοίγει η επόμενη άσκηση. Πάνω μένει μπάρα προόδου με ασκήσεις και σετ.
+- **Χρονόμετρο διαλείμματος (προαιρετικό):** ανενεργό από προεπιλογή. Ενεργοποιείται από το «Σήμερα» ή από Προφίλ → Ρυθμίσεις (με δόνηση, ή με ήχο και δόνηση). Ξεκινά όταν πατάς ✓ σε σετ της σημερινής προπόνησης, με το διάλειμμα της άσκησης, και έχει κουμπιά ±15″. Η δόνηση δεν υποστηρίζεται στο iPhone.
 - **Προφίλ:** ενότητες Στοιχεία, Σώμα, Στατιστικά, Ρυθμίσεις.
 - **Στυλ** (Προφίλ → Ρυθμίσεις): Κλασικό, Αθλητικό (σκούρο, έντονο) ή Μινιμαλιστικό. **Θέμα:** Αυτόματο, Φωτεινό ή Σκούρο.
 

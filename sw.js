@@ -1,10 +1,12 @@
 // Service worker: offline λειτουργία. Για νέα έκδοση των αρχείων δεδομένων (JSON) άλλαξε το VERSION.
-const VERSION = 'v15';
+const VERSION = 'v16';
 const SHELL = 'gym-shell-' + VERSION;
 const DATA = 'gym-data-' + VERSION;
 const EXT = 'gym-ext-' + VERSION;
+// Μοντέλο στάσης (~20 MB): κατεβαίνει μόνο όταν ανοίξει η ανάλυση τεχνικής και μένει ανάμεσα στις εκδόσεις. Αν αλλάξει το vendor/, άλλαξε τον αριθμό.
+const POSE = 'gym-pose-1';
 
-const SHELL_FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/icon.svg'];
+const SHELL_FILES = ['./', 'index.html', 'technique.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/icon.svg'];
 const DATA_FILES = ['char_f.json', 'char_m.json', 'muscles.json'];
 const EXT_FILES = [
   'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
@@ -27,7 +29,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    const keep = [SHELL, DATA, EXT];
+    const keep = [SHELL, DATA, EXT, POSE];
     for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
     await self.clients.claim();
   })());
@@ -66,6 +68,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
     const name = url.pathname.split('/').pop();
+    if (url.pathname.includes('/vendor/')) return e.respondWith(cacheFirst(req, POSE));
     if (DATA_FILES.includes(name)) return e.respondWith(cacheFirst(req, DATA));
     // Η σελίδα και τα αρχεία της: πρώτα το δίκτυο (ώστε να έρχονται οι αλλαγές), αλλιώς η αποθηκευμένη έκδοση
     return e.respondWith(networkFirst(req, SHELL));

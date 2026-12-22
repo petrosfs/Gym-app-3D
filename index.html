@@ -2846,6 +2846,10 @@ function setStep(i){if(i===anim.step)return;anim.step=i;document.querySelectorAl
   const b=li.querySelector('button');if(k===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')})}
 function goSeg(i){const n=E[anim.id].cue.length;anim.seg=(i+n)%n;anim.st=performance.now();anim.play=false;
   const pp=document.getElementById('pp');if(pp)pp.textContent='Συνεχής κίνηση';cancelAnimationFrame(anim.raf);anim.raf=requestAnimationFrame(frame)}
+// Ασκήσεις με ανάλυση τεχνικής (ίδια λίστα με τα GROUPS στο technique.js)
+const TQ_IDS=['squat','goblet','sumosq','deadlift','rdl','goodmorning','ohp','mpress','arnold','bench','dbbench','incline','cgbench','pushup','pullup','chinup'];
+function openTechnique(id,btn){btn.disabled=true;import('./technique.js').then(m=>{cancelAnimationFrame(anim.raf);m.open(id,E[id].n,()=>{if(anim.id!==null){anim.t0=performance.now()-(anim.pos||0)*aDur();frame(performance.now())}if(btn.isConnected)btn.focus()})})
+  .catch(()=>{const e=document.getElementById('tq-err');if(e)e.textContent='Δεν φόρτωσε. Έλεγξε τη σύνδεση και δοκίμασε ξανά.'}).finally(()=>{btn.disabled=false})}
 function openEx(id){
   const e=E[id],ov=document.getElementById('ov'),s=series(id).slice(-5).reverse();
   anim.id=id;anim.play=!matchMedia('(prefers-reduced-motion: reduce)').matches;anim.t0=performance.now();anim.seg=null;anim.step=-1;anim.pos=0;
@@ -2859,6 +2863,7 @@ function openEx(id){
     <h2 style="padding:4px 12px 2px;font-size:16px">Σωστή εκτέλεση, βήμα βήμα</h2>
     <ol class="asteps" id="asteps">${e.cue.map((c,i)=>`<li><button data-act="sgo" data-v="${i}"><span class="n">${i+1}</span><span>${c}</span></button></li>`).join('')}</ol>
     <p class="small muted anote">Πάτησε ένα βήμα για να δεις μόνο αυτό το κομμάτι. Ρυθμός: περίπου 1 δευτερόλεπτο στην προσπάθεια, 2–3 στο αργό κομμάτι. Η αναπνοή για κάθε άσκηση είναι στη «Στάση σώματος».</p></div>
+   ${TQ_IDS.includes(id)?`<section class="stack" style="gap:8px"><h2>Ανάλυση τεχνικής</h2><p class="muted">Από βίντεο του σετ σου ή ζωντανά με την κάμερα: μετράει επαναλήψεις, δείχνει τις γωνίες και βαθμολογεί κάθε επανάληψη. Το βίντεο μένει στη συσκευή σου.</p><div class="row"><button class="btn" data-act="technique" data-v="${id}">Ανάλυση τεχνικής</button><span class="small muted" id="tq-err" role="status"></span></div></section>`:''}
    ${POS[id]?`<section class="stack" style="gap:8px"><h2>Στάση σώματος</h2><dl class="pos">${Object.keys(POSL).filter(k=>POS[id][k]).map(k=>`<div${k==='F'?' class="f"':''}><dt>${POSL[k]}</dt><dd>${POS[id][k]}</dd></div>`).join('')}</dl></section>`:''}
    <section class="stack" style="gap:10px"><h2>Μύες που δουλεύουν</h2>
     <div class="m3"><div id="m3"></div>
@@ -2951,6 +2956,7 @@ document.addEventListener('click',ev=>{
   if(a==='offadd'){const f=(document.getElementById('off-from')||{}).value,to=(document.getElementById('off-to')||{}).value||f;
     if(!f)ui.offErr='Διάλεξε ημερομηνία.';else if(f<TODAY)ui.offErr='Μπορείς να δηλώσεις μόνο σημερινές ή μελλοντικές μέρες.';else if(to<f)ui.offErr='Η τελική ημερομηνία είναι πριν από την αρχική.';
     else{const n=Math.round((pd(to)-pd(f))/864e5);if(n>90)ui.offErr='Το διάστημα μπορεί να είναι έως 90 μέρες.';else{for(let k=0;k<=n;k++)S.off[addD(f,k)]=ui.offMode||'move';ui.offF=ui.offT='';save()}}}
+  if(a==='technique')return openTechnique(v,b);
   if(a==='stats'){ui.tab='me';ui.meSec='stats';window.scrollTo(0,0)}
   if(a==='resuggest'){const mon=monday(ui.tab==='week'?ui.date:TODAY);
     if(S.set.mode==='flex'){const q=waFor(mon).slice();if(q.some(Boolean)){S.wa[mon]=q;S.wk[mon]=suggest({...S.set,avail:q})}}

@@ -1829,13 +1829,14 @@ function weekPlan(mon){let p=basePlan(mon);const planned=!!p;if(!p)p=Array(7).fi
   return{p,inf,planned}}
 const planFor=d=>weekPlan(monday(d)).p[dow(d)];
 function setDay(mon,i,val){const p=S.wk[mon]||weekPlan(mon).p;p[i]=val;S.wk[mon]=p}
-function fresh(){const set={sex:'f',exp:null,level:'int',goal:'both',mins:75,avail:[1,1,1,1,1,1,0],n:0,bwEvery:14,h:null,age:null,ag:null,cool:'on',mode:'fixed',modeFrom:null,style:'classic',theme:'auto',timer:'off'};return{v:1,set,days:suggest(set),swaps:{},start:monday(TODAY),logs:{},done:{},tm:{},bw:[],ms:[],off:{},wk:{},wa:{},t:0}}
+function fresh(){const set={sex:'f',exp:null,level:'int',goal:'both',mins:75,avail:[1,1,1,1,1,1,0],n:0,bwEvery:14,h:null,age:null,ag:null,cool:'on',mode:'fixed',modeFrom:null,style:'classic',theme:'auto',timer:'off'};return{v:1,set,days:suggest(set),swaps:{},start:monday(TODAY),logs:{},done:{},tm:{},bw:[],ms:[],off:{},wk:{},wa:{},tq:{},t:0}}
 function norm(r){const f=fresh();if(!r||typeof r!=='object')return f;
   const o=Object.assign(f,r);o.set=Object.assign(fresh().set,r.set||{});
   if(!Array.isArray(o.days)||o.days.length!==7)o.days=suggest(o.set);
   o.days=o.days.map(x=>W[x]?x:null);
-  for(const k of['swaps','logs','done','off','wk','wa','tm'])if(!o[k]||typeof o[k]!=='object'||Array.isArray(o[k]))o[k]={};
+  for(const k of['swaps','logs','done','off','wk','wa','tm','tq'])if(!o[k]||typeof o[k]!=='object'||Array.isArray(o[k]))o[k]={};
   for(const d of Object.keys(o.tm)){const t=o.tm[d],c={};if(!/^\d{4}-\d\d-\d\d$/.test(d)||!t||typeof t!=='object'){delete o.tm[d];continue}for(const k of['s','e','l'])if(Number.isFinite(t[k])&&t[k]>0)c[k]=t[k];if(c.e&&!(c.s&&c.e>c.s))delete c.e;if(Object.keys(c).length)o.tm[d]=c;else delete o.tm[d]}
+  for(const id of Object.keys(o.tq)){const l=(E[id]&&Array.isArray(o.tq[id])?o.tq[id]:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&Number.isFinite(x.s)&&Number.isFinite(x.n)).map(x=>{const c={d:x.d,n:x.n,s:x.s};if(Number.isFinite(x.h))c.h=x.h;if(/^\d+-\d+$/.test(x.k))c.k=x.k;return c});if(l.length)o.tq[id]=l;else delete o.tq[id]}
   if(!MODES[o.set.mode])o.set.mode='fixed';
   if(o.set.cool!=='on'&&o.set.cool!=='off')o.set.cool='on';
   if(!['classic','sport','min'].includes(o.set.style))o.set.style='classic';
@@ -1854,7 +1855,7 @@ function save(){S.t=Date.now();try{localStorage.setItem('plano-proponisis',JSON.
 // ---------- Αντίγραφο ασφαλείας (τα δεδομένα μένουν μόνο στη συσκευή) ----------
 const BKEY='plano-proponisis-backup',BK_DAYS=7;
 function bkLast(){try{return +localStorage.getItem(BKEY)||0}catch(e){return 0}}
-function hasData(){return !!(Object.keys(S.logs).length||Object.keys(S.done).length||S.bw.length)}
+function hasData(){return !!(Object.keys(S.logs).length||Object.keys(S.done).length||S.bw.length||Object.keys(S.tq).length)}
 function bkDue(){return hasData()&&Date.now()-bkLast()>BK_DAYS*864e5}
 function bkText(){const t=bkLast();if(!t)return'Δεν έχεις πάρει ακόμη αντίγραφο ασφαλείας.';const d=new Date(t);return'Τελευταίο αντίγραφο: '+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()+'.'}
 function bkBanner(){return bkDue()?`<div class="card stack" role="status"><p><b>Πάρε αντίγραφο ασφαλείας.</b> Τα δεδομένα σου αποθηκεύονται μόνο σε αυτή τη συσκευή και χάνονται αν καθαριστούν τα δεδομένα του προγράμματος περιήγησης ή αλλάξεις συσκευή.</p><div class="row"><button class="btn pri" data-act="bkexport">Λήψη αντιγράφου</button><button class="btn" data-act="tab" data-v="me">Περισσότερα</button></div></div>`:''}
@@ -2284,7 +2285,7 @@ function vStats(){const H3=t=>`<h3 style="margin-top:6px">${t}</h3>`;
   let pl=0,dn=0;for(let i=N-5;i<N;i++){const wp=weekPlan(wks[i]);for(let j=0;j<7;j++){const d=addD(wks[i],j);if(d>TODAY||d<S.start||!wp.p[j])continue;pl++;if(S.done[d])dn++}}
   const avg8=perW.slice(-9,-1).reduce((a,b)=>a+b,0)/8;
   let h=`<div class="stack" id="stats" style="gap:10px"><h2>Στατιστικά</h2><p class="muted">Από τις προπονήσεις που ολοκλήρωσες και τα σετ που κατέγραψες σε αυτή τη συσκευή.</p>`;
-  if(!days.length)return h+`<p class="muted">Δεν υπάρχουν ακόμη δεδομένα. Ολοκλήρωσε μια προπόνηση ή κατάγραψε κιλά και επαναλήψεις στην καρτέλα «Σήμερα».</p>`+bwStats()+'</div>';
+  if(!days.length)return h+`<p class="muted">Δεν υπάρχουν ακόμη δεδομένα. Ολοκλήρωσε μια προπόνηση ή κατάγραψε κιλά και επαναλήψεις στην καρτέλα «Σήμερα».</p>`+tqStats()+bwStats()+'</div>';
   // Συνέπεια
   h+=`${H3('Συνέπεια')}<div class="stat3"><div><b class="num">${days.length}</b><span class="small muted">προπονήσεις συνολικά</span></div><div><b class="num">${thisM}</b><span class="small muted">αυτόν τον μήνα</span></div><div><b class="num">${perW[N-1]}</b><span class="small muted">αυτή την εβδομάδα</span></div></div>
    <div class="stat3"><div><b class="num">${fnum(avg8,1)}</b><span class="small muted">μέσος όρος/εβδ. (8 εβδ.)</span></div><div><b class="num">${streak}</b><span class="small muted">εβδομάδες στη σειρά</span></div><div><b class="num">${pl?Math.round(dn/pl*100)+'%':'—'}</b><span class="small muted">τήρηση πλάνου (5 εβδ.)</span></div></div>
@@ -2316,7 +2317,18 @@ function vStats(){const H3=t=>`<h3 style="margin-top:6px">${t}</h3>`;
   else{h+=`<p class="small muted">Εκτιμώμενο μέγιστο (1 επανάληψη) από το καλύτερο σετ κάθε προπόνησης. Νέα ρεκόρ αυτόν τον μήνα: <b>${prM}</b>.</p><div class="card">`;
     ids.forEach(id=>{const s=series(id),l=s[s.length-1],pr=Math.max(...s.map(p=>p.b)),ref=s.filter(p=>p.d<=addD(l.d,-28)).pop()||s[0],ch=s.length>1?pct(l.b,ref.b):null,b=bwAt(l.d);
       h+=`<div class="prog"><div style="min-width:0"><b>${E[id].n}</b><p class="small muted num">Τελευταίο: ${BWX[id]?'σώμα +'+l.top[0]:l.top[0]} kg × ${l.top[1]} · μέγιστο ≈ ${Math.round(l.b)} kg${b?' ('+fnum(l.b/b,2)+'× βάρος)':''}<br>Ρεκόρ ${Math.round(pr)} kg · ${s.length>1?pctTxt(ch)+' από '+fmt(ref.d).split(' ')[1]:'1 καταγραφή'}${l.b>=pr-.01&&s.length>1?' · <b>νέο ρεκόρ</b>':''}</p></div>${spark(s.slice(-12))}</div>`});h+='</div>'}
-  return h+bwStats()+'</div>'}
+  return h+tqStats()+bwStats()+'</div>'}
+// Τεχνική: μέσος βαθμός ανά αναλυμένο σετ (S.tq: άσκηση → [{d ημερομηνία, n επαναλήψεις, s βαθμός, h δευτερόλεπτα κράτησης, k αρχείο}])
+function tqStats(){const ids=Object.keys(S.tq).filter(id=>E[id]&&S.tq[id].length),last=id=>S.tq[id][S.tq[id].length-1];let h='<h3 style="margin-top:6px">Τεχνική</h3>';
+  if(!ids.length)return h+'<p class="muted">Ανάλυσε ένα σετ από τη σελίδα μιας άσκησης («Ανάλυση τεχνικής») για να φανεί εδώ ο βαθμός.</p>';
+  ids.sort((a,b)=>last(a).d<last(b).d?1:last(a).d>last(b).d?-1:0);
+  h+='<p class="small muted">Μέσος βαθμός (0–100) των επαναλήψεων κάθε σετ που ανέλυσες. Είναι εκτίμηση από την κάμερα.</p><div class="card">';
+  ids.forEach(id=>{const l=S.tq[id],z=last(id),pv=l[l.length-2],df=pv?z.s-pv.s:null;
+    h+=`<div class="prog"><div style="min-width:0"><b>${E[id].n}</b>${TQ_X.has(id)?' <span class="small muted">(πειραματική)</span>':''}<p class="small muted num">Τελευταίο: <b>${z.s}</b> · ${z.h!=null?z.h+'″ κράτημα':z.n+(z.n===1?' επανάληψη':' επαναλήψεις')} · ${fmt(z.d).split(' ')[1]}<br>Καλύτερο ${Math.max(...l.map(x=>x.s))} · ${l.length===1?'1 σετ':l.length+' σετ'}${df?` · <span class="${df>0?'up':'dn'}">${df>0?'+':'−'}${Math.abs(df)}</span> από το προηγούμενο`:''}</p></div>${l.length>1?spark(l.slice(-12).map(x=>({b:x.s})),'Τάση βαθμού τεχνικής'):''}</div>`});
+  return h+'</div>'}
+// Επιστρέφει την αναίρεση. Αν αναλυθεί ξανά το ίδιο βίντεο, αντικαθιστά το προηγούμενο αποτέλεσμα αντί να μετρήσει δεύτερη φορά.
+function saveTq(id,r){const old=(S.tq[id]||[]).slice(),i=r.k?old.findIndex(x=>x.k===r.k):-1,l=old.slice(),x={d:TODAY,...r};if(i>=0)l[i]={...x,d:old[i].d};else l.push(x);S.tq[id]=l;save();
+  return()=>{if(old.length)S.tq[id]=old;else delete S.tq[id];save()}}
 function bwStats(){const b=S.bw.slice().sort((a,c)=>a.d<c.d?-1:1);let h=`<h3 style="margin-top:6px">Σωματικό βάρος</h3>`;
   if(!b.length)return h+`<p class="muted">Δεν έχεις καταγράψει βάρος. Μπορείς να το προσθέσεις από το Προφίλ.</p>`;
   const l=b[b.length-1],f=b[0],m30=b.filter(x=>x.d<=addD(TODAY,-30)).pop();
@@ -2847,8 +2859,11 @@ function setStep(i){if(i===anim.step)return;anim.step=i;document.querySelectorAl
 function goSeg(i){const n=E[anim.id].cue.length;anim.seg=(i+n)%n;anim.st=performance.now();anim.play=false;
   const pp=document.getElementById('pp');if(pp)pp.textContent='Συνεχής κίνηση';cancelAnimationFrame(anim.raf);anim.raf=requestAnimationFrame(frame)}
 // Ασκήσεις με ανάλυση τεχνικής (ίδια λίστα με τα GROUPS στο technique.js)
-const TQ_IDS=['squat','goblet','sumosq','deadlift','rdl','goodmorning','ohp','mpress','arnold','bench','dbbench','incline','cgbench','pushup','pullup','chinup'];
-function openTechnique(id,btn){btn.disabled=true;import('./technique.js').then(m=>{cancelAnimationFrame(anim.raf);m.open(id,E[id].n,()=>{if(anim.id!==null){anim.t0=performance.now()-(anim.pos||0)*aDur();frame(performance.now())}if(btn.isConnected)btn.focus()})})
+const TQ_IDS=['squat','goblet','sumosq','deadlift','rdl','goodmorning','ohp','mpress','arnold','bench','dbbench','incline','cgbench','pushup','pullup','chinup',
+  'bbcurl','hammer','cablecurl','inccurl','preacher','pushdown','ohext','dips','latraise','cablelat','frontraise','bbrow','tbar','cablerow','dbrow','latpull','sapd','lunge','bulgarian','stepup','sldl','pullthrough','bridge','legraise','kneeraise','plank','sideplank'];
+// Πειραματικές (isExp στο technique.js): η κάμερα χάνει πιο εύκολα αρθρώσεις
+const TQ_X=new Set(['facepull','kickback','skull','rdfly','revpec','fly','pecdeck','legpress','legext','legcurl','lyingcurl','abduction','adduction','hipthrust','glutekick','crunch','cablecrunch','hyperext','birddog','superman','revhyper','revcrunch','deadbug','lyingleg','sidebend','bicycle']);
+function openTechnique(id,btn){btn.disabled=true;import('./technique.js').then(m=>{cancelAnimationFrame(anim.raf);m.open(id,E[id].n,()=>{if(anim.id!==null){anim.t0=performance.now()-(anim.pos||0)*aDur();frame(performance.now())}if(btn.isConnected)btn.focus();if(ui.tab==='me')render()},r=>saveTq(id,r))})
   .catch(()=>{const e=document.getElementById('tq-err');if(e)e.textContent='Δεν φόρτωσε. Έλεγξε τη σύνδεση και δοκίμασε ξανά.'}).finally(()=>{btn.disabled=false})}
 function openEx(id){
   const e=E[id],ov=document.getElementById('ov'),s=series(id).slice(-5).reverse();
@@ -2863,7 +2878,7 @@ function openEx(id){
     <h2 style="padding:4px 12px 2px;font-size:16px">Σωστή εκτέλεση, βήμα βήμα</h2>
     <ol class="asteps" id="asteps">${e.cue.map((c,i)=>`<li><button data-act="sgo" data-v="${i}"><span class="n">${i+1}</span><span>${c}</span></button></li>`).join('')}</ol>
     <p class="small muted anote">Πάτησε ένα βήμα για να δεις μόνο αυτό το κομμάτι. Ρυθμός: περίπου 1 δευτερόλεπτο στην προσπάθεια, 2–3 στο αργό κομμάτι. Η αναπνοή για κάθε άσκηση είναι στη «Στάση σώματος».</p></div>
-   ${TQ_IDS.includes(id)?`<section class="stack" style="gap:8px"><h2>Ανάλυση τεχνικής</h2><p class="muted">Από βίντεο του σετ σου ή ζωντανά με την κάμερα: μετράει επαναλήψεις, δείχνει τις γωνίες και βαθμολογεί κάθε επανάληψη. Το βίντεο μένει στη συσκευή σου.</p><div class="row"><button class="btn" data-act="technique" data-v="${id}">Ανάλυση τεχνικής</button><span class="small muted" id="tq-err" role="status"></span></div></section>`:''}
+   ${TQ_IDS.includes(id)||TQ_X.has(id)?`<section class="stack" style="gap:8px"><h2>Ανάλυση τεχνικής${TQ_X.has(id)?' <span class="small muted">(πειραματική)</span>':''}</h2><p class="muted">Από βίντεο του σετ σου ή ζωντανά με την κάμερα: ${HOLD.has(id)?'μετράει τον χρόνο κράτησης, δείχνει την ευθεία του σώματος και βαθμολογεί το κράτημα':'μετράει επαναλήψεις, δείχνει τις γωνίες και βαθμολογεί κάθε επανάληψη'}. Το βίντεο μένει στη συσκευή σου.${TQ_X.has(id)?' Σε αυτή την άσκηση η κάμερα χάνει πιο εύκολα αρθρώσεις, οπότε το αποτέλεσμα μπορεί να βγει λάθος.':''}</p><div class="row"><button class="btn" data-act="technique" data-v="${id}">Ανάλυση τεχνικής</button><span class="small muted" id="tq-err" role="status"></span></div></section>`:''}
    ${POS[id]?`<section class="stack" style="gap:8px"><h2>Στάση σώματος</h2><dl class="pos">${Object.keys(POSL).filter(k=>POS[id][k]).map(k=>`<div${k==='F'?' class="f"':''}><dt>${POSL[k]}</dt><dd>${POS[id][k]}</dd></div>`).join('')}</dl></section>`:''}
    <section class="stack" style="gap:10px"><h2>Μύες που δουλεύουν</h2>
     <div class="m3"><div id="m3"></div>

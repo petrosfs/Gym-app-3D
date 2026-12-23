@@ -14,4 +14,6 @@ const bare = src.replace(RE, '').replace(/<style>[\s\S]*?<\/style>/g, '').replac
   .map(l => l.replace(/(^|[\s;{}),])\/\/ .*$/, '')).filter(l => GR.test(l) && !/^\s*\w+:\{n:'[^']*',en:/.test(l)).map(l => (l.match(/.{0,30}[α-ωΑ-Ω][^'"`<]{0,40}/) || [''])[0]);
 if (process.argv[2] === '--json') { console.log(JSON.stringify(missing)); process.exit(); }
 console.log('κείμενα', used.size, '\nχωρίς αγγλικά', missing, '\nαχρησιμοποίητα', unused, '\nλάθος {n}', params, '\nέξω από _t()', bare);
-process.exit(missing.length || params.length ? 1 : 0);
+const vA = (src.match(/const APPV=(\d+)/) || [])[1], vS = (read('sw.js').match(/VERSION = 'v(\d+)'/) || [])[1];
+console.log('έκδοση', vA === vS ? vA : `ΔΙΑΦΕΡΕΙ: index.html ${vA}, sw.js ${vS}`);
+process.exit(missing.length || params.length || vA !== vS ? 1 : 0);

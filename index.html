@@ -184,6 +184,7 @@ html{-webkit-tap-highlight-color:transparent}
 .logo svg{width:34px;height:34px;flex:none;border-radius:10px;box-shadow:0 3px 10px -3px color-mix(in srgb,var(--accent) 70%,transparent)}
 .logo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .appbar .sp{flex:1}
+.ver{margin:2px 0 0;text-align:center;font-size:11px;letter-spacing:.04em;color:var(--muted);opacity:.55}
 .langbtn{min-width:44px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 13px var(--text);letter-spacing:.04em;cursor:pointer}
 .appbar .ab-date{font:600 12.5px var(--text);color:var(--muted);white-space:nowrap}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:12;background:var(--surface);background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-right,0px))}
@@ -1945,7 +1946,7 @@ function painHome(){let h='';const y=S.pain.filter(p=>p.d<TODAY&&p.d>=addD(TODAY
   if(g&&!y)h+=`<div class="card stack remind" style="gap:10px"><p><b>${_t('{0}: ενόχληση σε {1} προπονήσεις τις τελευταίες 6 εβδομάδες.',areaTxt(g.a,g.s),g.n)}</b></p><p class="small muted">${_t('Δήλωσέ το για να παίρνεις προτάσεις για πιο ήπιες ασκήσεις. Αν επιμένει, δείξ’ το σε γιατρό ή φυσικοθεραπευτή.')}</p><div class="row"><button class="btn sm pri" data-act="injfrom" data-v="${g.k}">${_t('Δήλωσέ το')}</button><button class="btn sm" data-act="painskip" data-v="${g.k}">${_t('Όχι τώρα')}</button></div></div>`;
   return h}
 // Αριστερό / δεξί: μέσος όρος επαναλήψεων ανά πλευρά στις 3 τελευταίες προπονήσεις (ίδια κιλά). Διαφορά: ≥15% και πάντα προς την ίδια πλευρά.
-function sideDiff(id){const l=S.logs[id]||{},r=Object.keys(l).filter(d=>d>=addD(TODAY,-56)&&d<=TODAY).sort().map(d=>{const q=l[d].filter(x=>x&&x[1]>0&&x[2]>0&&x[3]>0);return q.length?[q.reduce((a,x)=>a+x[2],0)/q.length,q.reduce((a,x)=>a+x[3],0)/q.length]:null}).filter(Boolean).slice(-3);
+function sideDiff(id){const l=S.logs[id]||{},r=Object.keys(l).filter(d=>!S.cx[d]&&d>=addD(TODAY,-56)&&d<=TODAY).sort().map(d=>{const q=l[d].filter(x=>x&&x[1]>0&&x[2]>0&&x[3]>0);return q.length?[q.reduce((a,x)=>a+x[2],0)/q.length,q.reduce((a,x)=>a+x[3],0)/q.length]:null}).filter(Boolean).slice(-3);
   if(!r.length)return null;const L=r.reduce((a,x)=>a+x[0],0)/r.length,R=r.reduce((a,x)=>a+x[1],0)/r.length,df=(L-R)/Math.max(L,R);
   return{id,L,R,n:r.length,df,weak:r.length>1&&Math.abs(df)>=.15&&r.every(x=>Math.sign(x[0]-x[1])===Math.sign(df))?(df<0?'l':'r'):null}}
 // Μύες που υστερούν: επίπεδο κάθε άσκησης στα πρότυπα δύναμης (0–4), ανά κύριο μυ, σε σύγκριση με τη διάμεσο του χρήστη
@@ -1982,13 +1983,14 @@ function injAct(a,v,b){const k=b.dataset.k;
   if(a==='paindel'){S.pain=S.pain.filter(p=>p.t!==+v);save()}
   if(a==='painnext'){S.pain.forEach(p=>{if(p.a+':'+p.s===k&&p.d<TODAY&&!p.n)p.n=v});ui.pnMsg=v==='ok'?_t('Καλό σημάδι. Αύξησε το φορτίο σταδιακά.'):v==='same'?_t('Αν δεν έχει υποχωρήσει ως το επόμενο πρωί, το φορτίο ήταν μάλλον μεγάλο. Μείωσε κιλά ή σετ στις ασκήσεις που το ενοχλούν.'):_t('Άφησε τις ασκήσεις που το ενοχλούν μέχρι να υποχωρήσει. Αν συνεχίσει να χειροτερεύει, δείξ’ το σε γιατρό.');save()}
   if(a==='painskip'){S.pnSkip[v]=TODAY;save()}}
-function fresh(){const set={sex:'f',exp:null,level:'int',goal:'both',mins:75,avail:[1,1,1,1,1,1,0],n:0,bwEvery:14,h:null,age:null,ag:null,cool:'on',mode:'fixed',modeFrom:null,style:'classic',theme:'auto',timer:'off',lang:'auto',lr:'on'};return{v:1,set,days:suggest(set),swaps:{},start:monday(TODAY),logs:{},done:{},tm:{},bw:[],ms:[],off:{},wk:{},wa:{},tq:{},inj:[],pain:[],pnSkip:{},t:0}}
+function fresh(){const set={sex:'f',exp:null,level:'int',goal:'both',mins:75,avail:[1,1,1,1,1,1,0],n:0,bwEvery:14,h:null,age:null,ag:null,cool:'on',mode:'fixed',modeFrom:null,style:'classic',theme:'auto',timer:'off',lang:'auto',lr:'on'};return{v:1,set,days:suggest(set),swaps:{},start:monday(TODAY),logs:{},done:{},tm:{},bw:[],ms:[],off:{},wk:{},wa:{},tq:{},cx:{},inj:[],pain:[],pnSkip:{},t:0}}
 function norm(r){const f=fresh();if(!r||typeof r!=='object')return f;
   const o=Object.assign(f,r);o.set=Object.assign(fresh().set,r.set||{});
   if(!Array.isArray(o.days)||o.days.length!==7)o.days=suggest(o.set);
   o.days=o.days.map(x=>W[x]?x:null);
-  for(const k of['swaps','logs','done','off','wk','wa','tm','tq','pnSkip'])if(!o[k]||typeof o[k]!=='object'||Array.isArray(o[k]))o[k]={};
+  for(const k of['swaps','logs','done','off','wk','wa','tm','tq','cx','pnSkip'])if(!o[k]||typeof o[k]!=='object'||Array.isArray(o[k]))o[k]={};
   for(const d of Object.keys(o.tm)){const t=o.tm[d],c={};if(!/^\d{4}-\d\d-\d\d$/.test(d)||!t||typeof t!=='object'){delete o.tm[d];continue}for(const k of['s','e','l'])if(Number.isFinite(t[k])&&t[k]>0)c[k]=t[k];if(c.e&&!(c.s&&c.e>c.s))delete c.e;if(Object.keys(c).length)o.tm[d]=c;else delete o.tm[d]}
+  for(const d of Object.keys(o.cx)){if(/^\d{4}-\d\d-\d\d$/.test(d)&&o.cx[d]&&!o.done[d])o.cx[d]=1;else delete o.cx[d]}
   for(const id of Object.keys(o.tq)){const l=(E[id]&&Array.isArray(o.tq[id])?o.tq[id]:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&Number.isFinite(x.s)&&Number.isFinite(x.n)).map(x=>{const c={d:x.d,n:x.n,s:x.s};if(Number.isFinite(x.h))c.h=x.h;if(/^\d+-\d+$/.test(x.k))c.k=x.k;return c});if(l.length)o.tq[id]=l;else delete o.tq[id]}
   if(!MODES[o.set.mode])o.set.mode='fixed';
   if(o.set.cool!=='on'&&o.set.cool!=='off')o.set.cool='on';
@@ -2007,6 +2009,8 @@ function norm(r){const f=fresh();if(!r||typeof r!=='object')return f;
   if(!Array.isArray(o.bw))o.bw=[];
   if(!Array.isArray(o.ms))o.ms=[];
   return o}
+// Έκδοση που φαίνεται στις Ρυθμίσεις: ίδιος αριθμός με το VERSION στο sw.js (το ελέγχει το tools/check-i18n.mjs)
+const APPV=19;
 let S=fresh();
 try{const raw=localStorage.getItem('plano-proponisis');if(raw)S=norm(JSON.parse(raw))}catch(e){}
 let ui={tab:'home',date:TODAY,meSec:'set',plan:'week',cat:'all',swap:null,q:'',nav:[]};
@@ -2181,7 +2185,7 @@ function moreBlock(){const open=!!ui.more;
    ${msIndices()}</div>`}
 function bwCard(home){if((!home&&ui.date!==TODAY)||!bwDue())return'';const l=bwLast();
   return `<div class="card stack" style="gap:8px"><b>${l?_t('Ώρα για ενημέρωση βάρους'):_t('Πρόσθεσε το βάρος σου')}</b><p class="small muted">${l?_t('Τελευταία καταγραφή {0}: {1} kg.',fmt(l.d),dc(l.kg)):_t('Χρησιμοποιείται στις έλξεις, στις βυθίσεις και στη σχετική δύναμη της προόδου.')} ${_t('Υπενθύμιση κάθε {0} μέρες.',S.set.bwEvery)}</p>${bwForm(home?'bw-home':'bw-day')}</div>`}
-function series(id){const l=S.logs[id]||{};return Object.keys(l).sort().map(d=>{let b=0,top=null;const add=BWX[id]?bwAt(d)||0:0;
+function series(id){const l=S.logs[id]||{};return Object.keys(l).filter(d=>!S.cx[d]).sort().map(d=>{let b=0,top=null;const add=BWX[id]?bwAt(d)||0:0;
   (l[d]||[]).forEach(x=>{const w=x?x[0]+add:0;if(x&&w>0&&x[1]>0){const v=e1(w,x[1]);if(v>b){b=v;top=x}}});return{d,b,top}}).filter(x=>x.b>0)}
 function spark(pts,lab){if(pts.length<2)return('<span class="small muted">'+_t('Χρειάζονται 2 προπονήσεις')+'</span>');
   const lo=Math.min(...pts.map(p=>p.b)),hi=Math.max(...pts.map(p=>p.b)),sp=hi-lo||1;
@@ -2303,11 +2307,13 @@ const durOf=d=>{const t=S.tm[d];return t&&t.s&&t.e&&t.e>t.s?t.e-t.s:null};
 const running=d=>{const t=S.tm[d];return !!(t&&t.s&&!t.e&&!S.done[d])};
 const STALE=3*3600e3;
 function staleSessions(only){return Object.keys(S.tm).filter(d=>(!only||d===only)&&running(d)&&(d<TODAY||(Date.now()-S.tm[d].s>STALE&&ui.keepGoing!==d))).sort()}
-function markSetTime(d){if(d!==TODAY||S.done[d])return;const t=S.tm[d]=S.tm[d]||{},now=Date.now();if(!t.s)t.s=now;t.l=now;save()}
+// S.cx[ημέρα]=1: ακυρωμένη προπόνηση με σετ που κρατήθηκαν. Δεν μετρά στα στατιστικά μέχρι να συνεχιστεί ή να ολοκληρωθεί
+const markCx=d=>{if(hasSets(d))S.cx[d]=1;else delete S.cx[d]};
+function markSetTime(d){if(S.cx[d]){delete S.cx[d];save()}if(d!==TODAY||S.done[d])return;const t=S.tm[d]=S.tm[d]||{},now=Date.now();if(!t.s)t.s=now;t.l=now;save()}
 const hasSets=d=>Object.values(S.logs).some(o=>(o[d]||[]).some(x=>x&&x[1]>0));
 function cancelWorkout(d,all){delete S.tm[d];if(all)for(const id in S.logs){if(S.logs[id][d]){delete S.logs[id][d];if(!Object.keys(S.logs[id]).length)delete S.logs[id]}}
-  ui.cancelAsk=null;ui.justSaved=null;ui.keepGoing=null;if(d===TODAY)stopRest();save()}
-function undoDone(d){delete S.done[d];delete S.tm[d];ui.tmEdit=null;ui.tmErr=null;hideUndo();save()}
+  markCx(d);ui.cancelAsk=null;ui.justSaved=null;ui.keepGoing=null;if(d===TODAY)stopRest();save()}
+function undoDone(d){delete S.done[d];delete S.tm[d];markCx(d);ui.tmEdit=null;ui.tmErr=null;hideUndo();save()}
 let UT=null;
 function showUndo(d){const el=document.getElementById('undo');if(!el)return;const du=durOf(d);
   el.innerHTML=`<span>${_t('✓ Η προπόνηση ολοκληρώθηκε')}${du>=6e4?' · '+durTxt(du):''}</span><button data-act="undone" data-v="${d}">${_t('Αναίρεση')}</button>`;el.hidden=false;clearTimeout(UT);UT=setTimeout(hideUndo,8000)}
@@ -2324,10 +2330,10 @@ function tmBlock(d){const t=S.tm[d]||{},du=durOf(d),ed=ui.tmEdit===d;if(!S.done[
 setInterval(()=>{document.querySelectorAll('[data-since]').forEach(e=>e.textContent=clock(Date.now()-+e.dataset.since))},1000);
 function setsDone(id,d,n){const c=(S.logs[id]||{})[d]||[];let k=0;for(let i=0;i<n;i++)if(c[i]&&c[i][1]>0)k++;return k}
 function dayProg(b,d){let t=0,dn=0,ex=0;b.it.forEach(x=>{const k=setsDone(x.id,d,x.s);t+=x.s;dn+=k;if(k>=x.s)ex++});return{t,dn,ex,n:b.it.length}}
-function progHtml(pr,d){const all=pr.dn>=pr.t,t=S.tm[d]||{},live=d===TODAY&&running(d),canStart=d===TODAY&&!S.done[d]&&!t.s;
-  const wpa=live?`<div class="wpa"><span class="small">${IC.timer}${_t('Από {0} ·',hm(t.s))} <b class="num" data-since="${t.s}" aria-hidden="true">${clock(Date.now()-t.s)}</b></span><span class="row"><button class="btn sm dng" data-act="wcancel" data-v="${d}" aria-expanded="${ui.cancelAsk===d}">${_t('Ακύρωση')}</button>${all?`<button class="btn sm pri" data-act="wend">${_t('Τέλος')}</button>`:''}</span></div>${ui.cancelAsk===d?`<div class="cnask" role="alert"><p class="small">${_t('<b>Ακύρωση προπόνησης;</b><br>Σβήνει η ώρα έναρξης. Έχεις {0} με ✓. Τα κρατάς;',pr.dn===1?_t('1 σετ'):pr.dn+_t(' σετ'))}</p><div class="row"><button class="btn sm pri" data-act="wcx" data-v="${d}" data-k="keep">${_t('Κράτα τα σετ')}</button><button class="btn sm dng" data-act="wcx" data-v="${d}" data-k="all">${_t('Σβήσε και τα σετ')}</button><button class="btn sm" data-act="wcback">${_t('Πίσω')}</button></div></div>`:''}`
-    :canStart?`<div class="wpa"><span class="small muted">${_t('Η ώρα ξεκινά με «Έναρξη» ή με το πρώτο ✓')}</span><button class="btn sm pri" data-act="wstart">${_t('Έναρξη')}</button></div>`:'';
-  return `<div class="wprog${all?' all':''}" id="wprog"><div class="t"><span>${pr.ex}${_t('/{0} ασκήσεις',pr.n)}${all?_t(' · έτοιμη!'):''}</span><span class="num">${pr.dn}${_t('/{0} σετ',pr.t)}</span></div><div class="pbar"><i style="width:${pr.t?Math.round(pr.dn/pr.t*100):0}%"></i></div>${wpa}</div>`}
+function progHtml(pr,d){const all=pr.dn>=pr.t,t=S.tm[d]||{},live=d===TODAY&&running(d),canStart=d===TODAY&&!S.done[d]&&!t.s,cx=S.cx[d]&&hasSets(d)?_t('Ακυρωμένη. Δεν μετρά στα στατιστικά, εκτός αν τη συνεχίσεις.'):'';
+  const wpa=live?`<div class="wpa"><span class="small">${IC.timer}${_t('Από {0} ·',hm(t.s))} <b class="num" data-since="${t.s}" aria-hidden="true">${clock(Date.now()-t.s)}</b></span><span class="row"><button class="btn sm dng" data-act="wcancel" data-v="${d}" aria-expanded="${ui.cancelAsk===d}">${_t('Ακύρωση')}</button>${all?`<button class="btn sm pri" data-act="wend">${_t('Τέλος')}</button>`:''}</span></div>${ui.cancelAsk===d?`<div class="cnask" role="alert"><p class="small">${_t('<b>Ακύρωση προπόνησης;</b><br>Σβήνει η ώρα έναρξης και η προπόνηση δεν μετρά στα στατιστικά. Έχεις {0} με ✓. Τα κρατάς;',pr.dn===1?_t('1 σετ'):pr.dn+_t(' σετ'))}</p><div class="row"><button class="btn sm pri" data-act="wcx" data-v="${d}" data-k="keep">${_t('Κράτα τα σετ')}</button><button class="btn sm dng" data-act="wcx" data-v="${d}" data-k="all">${_t('Σβήσε και τα σετ')}</button><button class="btn sm" data-act="wcback">${_t('Πίσω')}</button></div></div>`:''}`
+    :canStart?`<div class="wpa"><span class="small muted">${cx||_t('Η ώρα ξεκινά με «Έναρξη» ή με το πρώτο ✓')}</span><button class="btn sm pri" data-act="wstart">${_t('Έναρξη')}</button></div>`:'';
+  return `<div class="wprog${all?' all':''}" id="wprog"><div class="t"><span>${pr.ex}${_t('/{0} ασκήσεις',pr.n)}${all?_t(' · έτοιμη!'):''}</span><span class="num">${pr.dn}${_t('/{0} σετ',pr.t)}</span></div><div class="pbar"><i style="width:${pr.t?Math.round(pr.dn/pr.t*100):0}%"></i></div>${wpa}${cx&&!canStart?`<p class="small muted" style="margin-top:8px">${cx}</p>`:''}</div>`}
 const firstNum=s=>{const m=String(s).match(/\d+/);return m?+m[0]:''};
 const pnum=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return n>0?n:0};
 function logSet(id,i,d,kg,r,lr){S.logs[id]=S.logs[id]||{};const day=S.logs[id][d]=S.logs[id][d]||[];while(day.length<=i)day.push([0,0]);day[i]=day[i]||[0,0];
@@ -2428,9 +2434,9 @@ function vMonth(){
 // ---------- Στατιστικά ----------
 const pct=(a,b)=>b?Math.round((a-b)/b*100):null;
 const pctTxt=v=>v==null?'—':`<span class="${v>0?'up':v<0?'dn':''}">${v>0?'+':''}${v}%</span>`;
-function setsOn(d){const out=[];for(const id in S.logs){const l=S.logs[id][d];if(!l||!E[id])continue;const add=BWX[id]?bwAt(d)||0:0;
+function setsOn(d){const out=[];if(S.cx[d])return out;for(const id in S.logs){const l=S.logs[id][d];if(!l||!E[id])continue;const add=BWX[id]?bwAt(d)||0:0;
   l.forEach(x=>{if(x&&x[1]>0)out.push({id,w:x[0]?x[0]+add:add,r:x[1]})})}return out}
-function logDays(){const ds=new Set();for(const id in S.logs)for(const d in S.logs[id])ds.add(d);return ds}
+function logDays(){const ds=new Set();for(const id in S.logs)for(const d in S.logs[id])if(!S.cx[d]&&S.logs[id][d].some(x=>x&&x[1]>0))ds.add(d);return ds}
 function barChart(vals,labs,cur,unit){const W=300,H=96,n=vals.length,mx=Math.max(...vals,1),bw=W/n;
   return `<svg class="chart" viewBox="0 0 ${W} ${H+14}" role="img" aria-label="${labs.map((l,i)=>l+': '+vals[i]+(unit||'')).join(', ')}">
    <line class="ax" x1="0" x2="${W}" y1="${H}" y2="${H}"/>${vals.map((v,i)=>{const h=v/mx*(H-14);return `<rect class="bar${i===cur?' cur':''}" x="${(i*bw+bw*.18).toFixed(1)}" width="${(bw*.64).toFixed(1)}" y="${(H-h).toFixed(1)}" height="${h.toFixed(1)}" rx="2"/>`+(v?`<text x="${(i*bw+bw/2).toFixed(1)}" y="${(H-h-3).toFixed(1)}" text-anchor="middle">${v>=1000?Math.round(v/100)/10+'k':v}</text>`:'')}).join('')}
@@ -2545,7 +2551,8 @@ function vMe(){
    <div class="card stack"><div class="field"><span>${_t('Αντίγραφο ασφαλείας')}</span>
     <p class="small muted">${bkText()} ${_t('Τα δεδομένα αποθηκεύονται μόνο σε αυτή τη συσκευή. Πάρε αντίγραφο τακτικά, τουλάχιστον μία φορά την εβδομάδα, και φύλαξέ το σε άλλο μέρος.')}</p>
     <div class="row"><button class="btn pri" data-act="bkexport">${_t('Εξαγωγή')}</button><button class="btn" data-act="bkimport">${_t('Εισαγωγή')}</button></div>
-    <input type="file" id="bkfile" accept="application/json,.json" hidden></div></div>`;
+    <input type="file" id="bkfile" accept="application/json,.json" hidden></div></div>
+   <p class="ver">${_t('Έκδοση {0}',APPV)}</p>`;
   if(sec==='body')return top+injCard()+`<div class="card stack"><div class="field"><span>${_t('Σωματικό βάρος')}</span>${bwForm('bw-me')}
      <p class="small muted num">${(()=>{const l=bwLast();if(!l)return _t('Δεν έχει καταγραφεί ακόμη.');const f=S.bw[0],d=Math.round((l.kg-f.kg)*10)/10;
        return _t('Τελευταία: {0} kg ({1}).',dc(l.kg),fmt(l.d))+(S.bw.length>1?` ${_t('Μεταβολή από {0}: {1}{2} kg.',fmt(f.d),d>0?'+':'',dc(d))}`:'')})()}</p>
@@ -3107,16 +3114,16 @@ document.addEventListener('click',ev=>{
   if(a==='cat')ui.cat=v;
   if(a==='swap')ui.swap=ui.swap===v?null:v;
   if(a==='pick'){const w=b.dataset.w,i=b.dataset.i;S.swaps[w]=S.swaps[w]||{};if(v)S.swaps[w][i]=v;else delete S.swaps[w][i];ui.swap=null;save()}
-  if(a==='done'){const d=ui.date;if(S.done[d])undoDone(d);else{S.done[d]=planFor(d);stopRest();save()}}
+  if(a==='done'){const d=ui.date;if(S.done[d])undoDone(d);else{S.done[d]=planFor(d);delete S.cx[d];stopRest();save()}}
   if(/^(inj|pain)/.test(a))injAct(a,v,b);
   if(a==='undone')undoDone(v||ui.date);
   if(a==='wcancel'){if(ui.cancelAsk===v)ui.cancelAsk=null;else if(hasSets(v))ui.cancelAsk=v;else cancelWorkout(v,false)}
   if(a==='wcx')cancelWorkout(v,b.dataset.k==='all');
   if(a==='wcback')ui.cancelAsk=null;
-  if(a==='wstart'){S.tm[TODAY]=Object.assign(S.tm[TODAY]||{},{s:Date.now()});save()}
+  if(a==='wstart'){delete S.cx[TODAY];S.tm[TODAY]=Object.assign(S.tm[TODAY]||{},{s:Date.now()});save()}
   if(a==='wend'){const d=v||ui.date,t=S.tm[d]||{},at=b.dataset.at?+b.dataset.at:d===TODAY?Date.now():null;
     if(at&&t.s&&at>t.s){t.e=at;S.tm[d]=t}
-    const w=planFor(d);if(w)S.done[d]=w;if(d===TODAY)stopRest();ui.keepGoing=null;ui.cancelAsk=null;save();if(S.done[d])showUndo(d)}
+    const w=planFor(d);if(w)S.done[d]=w;delete S.cx[d];if(d===TODAY)stopRest();ui.keepGoing=null;ui.cancelAsk=null;save();if(S.done[d])showUndo(d)}
   if(a==='keepgo')ui.keepGoing=v;
   if(a==='tmedit'){ui.tmEdit=v;ui.tmErr=null;if(ui.date!==v||ui.tab!=='day'){ui.date=v;ui.tab='day';window.scrollTo(0,0)}}
   if(a==='tmcancel'){ui.tmEdit=null;ui.tmErr=null}
@@ -3126,7 +3133,7 @@ document.addEventListener('click',ev=>{
     else{const s0=atTime(d,sv);let e0=atTime(d,ev);if(e0<=s0)e0+=864e5;
       if(e0-s0>6*3600e3)ui.tmErr=_t('Η διάρκεια βγαίνει πάνω από 6 ώρες. Έλεγξε τις ώρες.');
       else if(s0>Date.now())ui.tmErr=_t('Η έναρξη είναι στο μέλλον.');
-      else{S.tm[d]=Object.assign(S.tm[d]||{},{s:s0,e:e0});const w=planFor(d);if(!S.done[d]&&w)S.done[d]=w;ui.tmEdit=null;ui.tmErr=null;save()}}}
+      else{S.tm[d]=Object.assign(S.tm[d]||{},{s:s0,e:e0});const w=planFor(d);if(!S.done[d]&&w)S.done[d]=w;delete S.cx[d];ui.tmEdit=null;ui.tmErr=null;save()}}}
   if(a==='mv'){const i=+b.dataset.i,j=i+ +v;if(j>=0&&j<7){if(perWeek()){const mon=monday(ui.date),q=S.wk[mon]||weekPlan(mon).p;[q[i],q[j]]=[q[j],q[i]];S.wk[mon]=q}else[S.days[i],S.days[j]]=[S.days[j],S.days[i]];save()}}
   if(a==='wkreset'){delete S.wk[monday(ui.date)];save()}
   if(a==='wavail'){const mon=monday(ui.date),q=waFor(mon).slice();q[+v]=q[+v]?0:1;S.wa[mon]=q;save()}

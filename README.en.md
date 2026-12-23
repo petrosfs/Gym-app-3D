@@ -86,6 +86,15 @@ On an exercise page, the **Technique analysis** button finds your joints in a vi
 
 Library: [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0), in `vendor/mediapipe/`.
 
+## Injuries, discomfort and weak points
+
+- **Adding an injury:** in Profile → Body, by tapping the spot on a body figure. Area, side, intensity (0–10) and status are required. Type, movements that hurt, start date and a note are optional.
+- **Warning and suggestion:** exercises that load the area are marked and, where available, gentler ones for the same muscle are suggested. The app never changes an exercise on its own. On these exercises the suggested weight doesn't go up.
+- **“Discomfort”:** a button on every exercise of the day (spot and intensity 1–10). If it was 3/10 or more, Home asks over the next days whether it settled. After 3 workouts with discomfort in the same spot within 6 weeks, it suggests adding it as an injury.
+- **Left and right:** on 12 single-sided exercises you log reps for each side. Suggestions are based on the weaker one. Turn it off in Profile → Settings.
+- **Statistics:** spots that hurt and on which exercises, left/right difference (15% or more, always towards the same side) and muscles that are behind the others, based on strength standards.
+- **Limits:** it is not a diagnosis and doesn't predict injuries. How much each exercise loads each area (the `LOADS` table in `index.html`) follows general movement rules and has not been reviewed by a physiotherapist. The pain scale follows the pain-monitoring model (Thomeé 1997) and the signs for seeing a doctor follow the [NHS](https://www.nhs.uk/conditions/sprains-and-strains/).
+
 ## Icon shortcuts
 
 Long-pressing the installed app's icon (Android, Chrome) shows shortcuts to “Today's workout”, “Week”, “Month and progress” and “Statistics”. They are defined in `manifest.webmanifest` and `manifest.en.webmanifest` and open with `?tab=day|week|month|stats`. iOS doesn't support them for PWAs, and there are no widgets, because those need a native app.
@@ -110,7 +119,7 @@ At the end of each workout there is an optional cool-down: easy cardio and stati
 
 ## Data and backup
 
-All data (profile, plan, logs, body weight) is stored only on the device and browser you use. If you clear the browser's data or change device, it is lost.
+All data (profile, plan, logs, body weight, injuries) is stored only on the device and browser you use. If you clear the browser's data or change device, it is lost.
 
 **Profile → Settings** has **Export** and **Import** buttons for backups. The app reminds you to make one when 7 days have passed since the last.
 

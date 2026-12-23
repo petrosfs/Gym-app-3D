@@ -279,6 +279,19 @@ html{-webkit-tap-highlight-color:transparent}
 .sug2 .k{font:600 11px var(--text);letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
 .sug2 .v{font:800 22px/1.1 var(--display);color:var(--ink)}
 .sets2{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 46px;gap:8px;align-items:center}
+.sets2.lr{grid-template-columns:26px minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr) 46px;gap:7px}
+.risk{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--warn) 55%,var(--line));background:color-mix(in srgb,var(--warn) 9%,var(--surface));font-size:14px}
+p.risk{display:block}.risk.r1{border-color:var(--line);background:color-mix(in srgb,var(--warn) 5%,var(--surface));font-size:13px}.risk.r0{border-color:var(--line);background:transparent}
+.rkt{display:block;font:600 12px var(--text);color:var(--warn)}
+.lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:6px}
+.lv button{min-height:42px;font:700 15px var(--text);border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.lv button[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:var(--surface)}.lv button.mi[aria-pressed="true"]{background:var(--accent2);border-color:var(--accent2);color:#1b1207}.lv button.hi[aria-pressed="true"]{background:var(--warn);border-color:var(--warn);color:var(--surface)}
+#inj{scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--abh) + 10px)}
+.injr,.painr{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.injr{padding-top:10px;border-top:1px solid var(--line)}
+.bpick{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:12px;align-items:center}.bpick svg{width:100%;height:auto;display:block}
+.bpick .fig{fill:none;stroke:color-mix(in srgb,var(--ink) 16%,var(--surface));stroke-width:11;stroke-linecap:round;stroke-linejoin:round}.bpick .fig circle,.bpick .fig rect{fill:color-mix(in srgb,var(--ink) 16%,var(--surface));stroke:none}
+.bpick .z{fill:color-mix(in srgb,var(--accent) 12%,transparent);stroke:color-mix(in srgb,var(--accent) 45%,transparent);stroke-width:.7;cursor:pointer}.bpick .z.on{fill:var(--accent);stroke:var(--accent)}
+.btn[disabled]{opacity:.45;cursor:default}
 .sets2 .hd{font:600 11px var(--text);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;text-align:center}
 .sets2 .sn{font:700 14px var(--text);color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
 .sets2 input{width:100%;min-width:0;font:650 17px var(--text);font-variant-numeric:tabular-nums;padding:10px 6px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:center}
@@ -1839,18 +1852,153 @@ function weekPlan(mon){let p=basePlan(mon);const planned=!!p;if(!p)p=Array(7).fi
   return{p,inf,planned}}
 const planFor=d=>weekPlan(monday(d)).p[dow(d)];
 function setDay(mon,i,val){const p=S.wk[mon]||weekPlan(mon).p;p[i]=val;S.wk[mon]=p}
-function fresh(){const set={sex:'f',exp:null,level:'int',goal:'both',mins:75,avail:[1,1,1,1,1,1,0],n:0,bwEvery:14,h:null,age:null,ag:null,cool:'on',mode:'fixed',modeFrom:null,style:'classic',theme:'auto',timer:'off',lang:'auto'};return{v:1,set,days:suggest(set),swaps:{},start:monday(TODAY),logs:{},done:{},tm:{},bw:[],ms:[],off:{},wk:{},wa:{},tq:{},t:0}}
+// ---------- Τραυματισμοί, ενοχλήσεις και αδυναμίες ----------
+// Η εφαρμογή προειδοποιεί και προτείνει. Δεν αλλάζει άσκηση μόνη της και δεν κάνει διάγνωση.
+// S.inj: [{id, a περιοχή, s πλευρά l|r|b, lv 0–10, st act|rec|old, ty, mv [κινήσεις], f από, nt σημείωση}]
+// S.pain: [{t χρόνος, d ημερομηνία, x άσκηση, a, s, lv 1–10, n πώς ήταν την επόμενη μέρα ok|same|worse}]
+const AREAS={neck:_t('Αυχένας'),shoulder:_t('Ώμος'),arm:_t('Μπράτσο'),elbow:_t('Αγκώνας'),wrist:_t('Καρπός / πήχης'),chest:_t('Στήθος'),upback:_t('Πάνω πλάτη'),lowback:_t('Μέση (οσφύς)'),abs:_t('Κοιλιακοί'),hip:_t('Ισχίο / γλουτός'),groin:_t('Βουβωνική χώρα'),quad:_t('Μπροστινός μηρός'),ham:_t('Πίσω μηρός'),knee:_t('Γόνατο'),calf:_t('Γάμπα'),ankle:_t('Αστράγαλος / πέλμα')};
+const MID=new Set(['neck','lowback','abs','upback','chest']);// για αυτές «κέντρο» αντί για «και τα δύο»
+const INJ_ST={act:_t('Ενεργός'),rec:_t('Σε αποκατάσταση'),old:_t('Παλιός, χωρίς ενόχληση')};
+const INJ_TY={muscle:_t('Μυϊκός (τράβηγμα, θλάση)'),tendon:_t('Τένοντας'),lig:_t('Σύνδεσμος (διάστρεμμα)'),joint:_t('Άρθρωση / χόνδρος'),bone:_t('Κάταγμα'),op:_t('Μετά από επέμβαση'),unk:_t('Δεν ξέρω')};
+const MVS={over:_t('Χέρια πάνω από το κεφάλι'),push:_t('Σπρώξιμο μπροστά'),pull:_t('Τράβηγμα'),raise:_t('Σήκωμα χεριών στο πλάι ή μπροστά'),curl:_t('Λύγισμα αγκώνα'),ext:_t('Τέντωμα αγκώνα'),grip:_t('Σφίξιμο λαβής'),knee:_t('Βαθύ λύγισμα γονάτου'),hinge:_t('Σκύψιμο από τη μέση'),arch:_t('Τέντωμα της μέσης πίσω'),flex:_t('Τύλιγμα κορμού'),twist:_t('Στροφή ή πλάγια κλίση κορμού'),hip:_t('Σήκωμα ποδιών μπροστά'),toe:_t('Ανέβασμα στις μύτες')};
+const words=o=>{for(const k in o)o[k]=new Set(o[k].split(' '));return o};
+const MV_EX=words({over:'pullup chinup latpull sapd ohp mpress arnold ohext legraise kneeraise',push:'bench dbbench incline pushup cgbench dips fly pecdeck',pull:'pullup chinup latpull bbrow tbar cablerow dbrow facepull',raise:'latraise cablelat frontraise revpec rdfly',
+ curl:'bbcurl hammer inccurl cablecurl preacher pullup chinup latpull bbrow tbar cablerow dbrow',ext:'ohext pushdown skull kickback cgbench dips bench dbbench incline pushup ohp mpress arnold',grip:'pullup chinup deadlift rdl sldl shrug bbrow tbar dbrow legraise kneeraise lunge bulgarian stepup sidebend',
+ knee:'squat goblet sumosq legpress bulgarian lunge stepup legext',hinge:'deadlift rdl sldl goodmorning pullthrough hyperext bbrow tbar rdfly',arch:'superman revhyper hyperext glutekick birddog',flex:'crunch cablecrunch revcrunch lyingleg legraise kneeraise bicycle',twist:'woodchop bicycle pallof sidebend sideplank dbrow',hip:'legraise lyingleg kneeraise bicycle deadbug',toe:'calf seatcalf'});
+const AREA_MV={neck:['over','raise','flex','pull'],shoulder:['over','push','pull','raise'],arm:['curl','ext'],elbow:['curl','ext','grip'],wrist:['grip','push','curl'],chest:['push'],upback:['pull','raise','over'],lowback:['hinge','arch','flex','twist'],abs:['flex','twist','hip'],hip:['knee','hinge','hip','arch'],groin:['knee','hip'],quad:['knee','hip'],ham:['hinge'],knee:['knee'],calf:['toe'],ankle:['knee','toe']};
+// Επιβάρυνση ανά περιοχή: 2 υψηλή, 1 μέτρια. Γενικοί κανόνες κίνησης, όχι ιατρικές οδηγίες. Οι μυϊκές περιοχές βγαίνουν από τους μυς της άσκησης.
+const AREA_M={arm:['bi','tri'],wrist:['fore'],chest:['chest'],upback:['traps','rdelt','lats'],abs:['abs','obl'],hip:['glute'],groin:['add'],quad:['quad'],ham:['ham'],calf:['calf']};
+const LOADS=(()=>{const o={
+ neck:['shrug','squat goodmorning ohp mpress arnold pullup chinup deadlift crunch bicycle cablecrunch superman'],
+ shoulder:['ohp mpress arnold dips bench incline fly pecdeck pullup chinup','dbbench pushup cgbench latraise cablelat frontraise latpull ohext skull bbrow tbar cablerow dbrow sapd facepull revpec rdfly shrug squat goodmorning deadlift inccurl legraise kneeraise plank sideplank superman woodchop'],
+ elbow:['skull ohext cgbench dips preacher pullup chinup','pushdown bbcurl cablecurl inccurl hammer kickback bench dbbench incline pushup ohp mpress arnold latpull bbrow tbar cablerow dbrow plank sideplank'],
+ wrist:['pushup bbcurl cgbench','bench dbbench incline ohp mpress arnold dips preacher cablecurl skull bbrow tbar deadlift rdl shrug pullup chinup goblet birddog woodchop'],
+ lowback:['deadlift rdl goodmorning bbrow tbar squat superman hyperext woodchop','ohp mpress legpress goblet sumosq sldl pullthrough revhyper hipthrust lunge bulgarian stepup dbrow cablerow rdfly kickback glutekick lyingcurl legraise kneeraise lyingleg crunch cablecrunch bicycle sidebend'],
+ hip:['squat deadlift sumosq bulgarian lunge hipthrust legraise lyingleg','legpress goblet stepup rdl sldl goodmorning pullthrough abduction adduction glutekick bridge kneeraise revhyper hyperext bicycle deadbug birddog sideplank'],
+ groin:['sumosq adduction','squat bulgarian lunge stepup abduction deadlift sideplank'],
+ knee:['squat bulgarian lunge legext','legpress goblet sumosq stepup legcurl lyingcurl deadlift sldl hipthrust cablecrunch birddog'],
+ ankle:['calf seatcalf','squat goblet sumosq bulgarian lunge stepup sldl legpress']};for(const k in o)o[k]=o[k].map(x=>new Set(x.split(' ')));return o})();
+const loadOf=(id,a)=>{const m=AREA_M[a]||[],l=LOADS[a];return Math.max(m.some(x=>E[id].p.includes(x))?2:m.some(x=>E[id].s.includes(x))?1:0,l?l[0].has(id)?2:l[1].has(id)?1:0:0)};
+const sideTxt=(a,s)=>s==='l'?_t('αριστερά'):s==='r'?_t('δεξιά'):MID.has(a)?'':_t('και τα δύο');
+const areaTxt=(a,s)=>AREAS[a]+(sideTxt(a,s)?', '+sideTxt(a,s):'');
+// Πόσο φορτώνει μια άσκηση τους τραυματισμούς που έχουν δηλωθεί: {r προειδοποίηση 0–2, w επιβάρυνση 0–2 χωρίς την ένταση του πόνου, l [τραυματισμοί]}
+function injRisk(id){let r=0,w=0;const l=[];for(const j of S.inj){if(j.st==='old')continue;let v=loadOf(id,j.a);
+   if((j.mv||[]).length)v=j.mv.some(m=>MV_EX[m].has(id))?(v?2:1):Math.max(0,v-1);// όταν δηλωθούν κινήσεις, μετράνε κυρίως αυτές
+   w=Math.max(w,v);
+   if(v===1&&j.st==='act'&&j.lv>=6)v=2;if(v===2&&j.st==='rec'&&j.lv<=2)v=1;
+   if(v){l.push(j);r=Math.max(r,v)}}return{r,w,l}}
+function saferAlts(id,wid){const w0=injRisk(id).w,inW=new Set(build(wid,0).it.map(x=>x.id));return alts(id).filter(k=>!inW.has(k)).map(k=>({k,w:injRisk(k).w})).filter(x=>x.w<w0).sort((a,b)=>a.w-b.w||(E[a.k].c===E[id].c?0:1)-(E[b.k].c===E[id].c?0:1)).slice(0,4).map(x=>x.k)}
+function riskBlock(x,wid,rk){if(!rk.r)return'';const t=rk.l.map(j=>areaTxt(j.a,j.s)).join(' · ');
+  if(rk.r===1)return`<p class="risk r1"><b>${_t('Φορτώνει μέτρια: {0}.',t)}</b> ${_t('Κράτα ελαφρύ βάρος και μείνε στο εύρος που δεν ενοχλεί.')}</p>`;
+  const al=saferAlts(x.id,wid);
+  return`<div class="risk"><p><b>${_t('Φορτώνει πολύ: {0}.',t)}</b> ${al.length?_t('Πιο ήπιες ασκήσεις για τον ίδιο μυ:'):_t('Δεν υπάρχει πιο ήπια άσκηση για τον ίδιο μυ στη βιβλιοθήκη. Μπορείς να την παραλείψεις σήμερα ή να ρωτήσεις φυσικοθεραπευτή.')}</p>
+   ${al.length?`<div class="alts" style="margin:0">${al.map(a=>`<button class="btn sm" data-act="pick" data-w="${wid}" data-i="${x.i}" data-v="${a}">${E[a].n}</button>`).join('')}</div><p class="small muted">${_t('Η αλλαγή μένει και τις επόμενες φορές, μέχρι να πατήσεις «Αλλαγή άσκησης» → «Επαναφορά αρχικής».')}</p>`:''}</div>`}
+// Σε περιοχή με τραυματισμό η πρόταση δεν ανεβάζει κιλά ή επαναλήψεις
+function sugInj(g,x,d,rk){const pl=(prevLog(x.id,d)||[]).filter(q=>q&&q[1]>0);if(!rk.r||!pl.length)return g;const w=Math.max(...pl.map(q=>+q[0]||0)),lo=rng(x.reps)[0];
+  return{kg:g.kg==null?null:Math.min(g.kg,w),rp:`${lo}`,why:_t('Λόγω τραυματισμού ({0}): όχι περισσότερα κιλά από την προηγούμενη φορά. Κατέβασέ τα αν ενοχλεί.',rk.l.map(j=>areaTxt(j.a,j.s)).join(' · '))}}
+const painTip=lv=>lv>5?_t('Πάνω από 5/10: σταμάτα την άσκηση για σήμερα.'):lv>2?_t('3–5/10: συνέχισε μόνο αν δεν δυναμώνει. Μείωσε κιλά ή εύρος και δες αν έχει υποχωρήσει ως αύριο το πρωί.'):_t('1–2/10: χαμηλή. Συνέχισε και πρόσεξε αν αλλάζει.');
+const redFlags=()=>`<details class="small"><summary>${_t('Πότε να το δει γιατρός')}</summary><ul class="err" style="margin-top:6px">${[_t('Έντονος πόνος ή πόνος που χειροτερεύει.'),_t('Μεγάλο πρήξιμο ή μελανιά.'),_t('Δεν μπορείς να πατήσεις ή να χρησιμοποιήσεις κανονικά το σημείο.'),_t('Μούδιασμα, μυρμήγκιασμα, αλλαγή χρώματος ή κρύο δέρμα.'),_t('Άκουσες «κρακ» ή το σημείο άλλαξε σχήμα.'),_t('Δεν βελτιώνεται με ξεκούραση.')].map(x=>`<li>${x}</li>`).join('')}</ul><p style="margin-top:6px">${_t('Πόνος στο στήθος με δύσπνοια, ζάλη ή πόνο στο χέρι ή στο σαγόνι: σταμάτα και κάλεσε το 112.')}</p><p class="muted" style="margin-top:6px">${_t('Πηγή:')} <a href="https://www.nhs.uk/conditions/sprains-and-strains/" style="color:var(--accent)">NHS</a></p></details>`;
+const lvBtns=(act,cur,from)=>`<div class="lv">${[...Array(11-from)].map((_,i)=>i+from).map(n=>`<button class="${n>5?'hi':n>2?'mi':''}" aria-pressed="${cur===n}" data-act="${act}" data-k="lv" data-v="${n}">${n}</button>`).join('')}</div>`;
+const sideOpt=(act,a,cur)=>`<div class="opt">${[['l',_t('Αριστερά')],['r',_t('Δεξιά')],['b',MID.has(a)?_t('Κέντρο'):_t('Και τα δύο')]].map(([k,l])=>`<button aria-pressed="${cur===k}" data-act="${act}" data-k="s" data-v="${k}">${l}</button>`).join('')}</div>`;
+// Σώμα για επιλογή περιοχής. Μπροστά: το δεξί μέλος του χρήστη είναι αριστερά στην εικόνα. Πίσω: το αντίστροφο.
+const ZF=[['neck',50,31,8,5],['shoulder',30,42,9,7],['chest',50,52,14,8],['arm',24,58,6,8],['elbow',21,73,6,6],['wrist',17,91,7,9],['abs',50,75,12,12],['hip',36,97,8,7],['groin',50,106,7,7],['quad',40,124,8,13],['knee',40,146,8,7],['ankle',39,181,8,6]];
+const ZB=[['neck',50,31,8,5],['shoulder',30,42,9,7],['upback',50,54,15,11],['arm',24,58,6,8],['elbow',21,73,6,6],['wrist',17,91,7,9],['lowback',50,83,13,9],['hip',40,103,9,9],['ham',40,127,8,13],['knee',40,146,8,6],['calf',39,163,7,9],['ankle',39,181,8,6]];
+function bodyPick(f){const bk=ui.injB,Z=bk?ZB:ZF;let o='<g class="fig"><circle cx="50" cy="15" r="10"/><rect x="32" y="38" width="36" height="62" rx="9"/><path d="M50 24v10M34 42 24 58 20 74 16 93M66 42 76 58 80 74 84 93M41 98 40 146 39 184M59 98 60 146 61 184"/></g>';
+  for(const[a,x,y,rx,ry]of Z)for(const m of x===50?[0]:[0,1]){const s=x===50?'b':(m===0)!==!!bk?'r':'l',on=f.a===a&&(x===50||f.s===s||f.s==='b');
+    o+=`<ellipse cx="${m?100-x:x}" cy="${y}" rx="${rx}" ry="${ry}" class="z${on?' on':''}" data-act="injpick" data-v="${a}" data-s="${s}"/>`}
+  return`<div class="bpick"><svg viewBox="0 0 100 192" aria-hidden="true">${o}</svg><div class="stack" style="gap:8px"><button class="btn sm" data-act="injback">${bk?_t('Δείξε μπροστά'):_t('Δείξε πίσω')}</button><p class="small muted">${_t('Πάτησε το σημείο στο σώμα ή διάλεξέ το από τη λίστα.')}</p><p class="small"><b>${f.a?areaTxt(f.a,f.s||'b'):_t('Καμία επιλογή')}</b></p></div></div>`}
+function injForm(){const f=ui.injF;return`<div class="stack" id="injform" style="gap:14px"><h3>${f.id?_t('Αλλαγή τραυματισμού'):_t('Νέος τραυματισμός')}</h3>
+   <div class="field"><span>${_t('Περιοχή')}</span>${bodyPick(f)}<div class="opt">${Object.keys(AREAS).map(a=>`<button aria-pressed="${f.a===a}" data-act="injset" data-k="a" data-v="${a}">${AREAS[a]}</button>`).join('')}</div></div>
+   ${f.a?`<div class="field"><span>${_t('Πλευρά')}</span>${sideOpt('injset',f.a,f.s)}</div>`:''}
+   <div class="field"><span>${_t('Πόσο ενοχλεί τώρα (0–10)')}</span>${lvBtns('injset',f.lv,0)}</div>
+   <div class="field"><span>${_t('Κατάσταση')}</span><div class="opt">${Object.keys(INJ_ST).map(k=>`<button aria-pressed="${f.st===k}" data-act="injset" data-k="st" data-v="${k}">${INJ_ST[k]}</button>`).join('')}</div></div>
+   <details id="injmore"${ui.injMore?' open':''}><summary>${_t('Περισσότερα (προαιρετικά)')}</summary><div class="stack" style="gap:14px;margin-top:10px">
+    <div class="field"><span>${_t('Είδος')}</span><div class="opt">${Object.keys(INJ_TY).map(k=>`<button aria-pressed="${f.ty===k}" data-act="injset" data-k="ty" data-v="${k}">${INJ_TY[k]}</button>`).join('')}</div></div>
+    ${f.a?`<div class="field"><span>${_t('Κινήσεις που ενοχλούν')}</span><div class="opt">${AREA_MV[f.a].map(k=>`<button aria-pressed="${(f.mv||[]).includes(k)}" data-act="injset" data-k="mv" data-v="${k}">${MVS[k]}</button>`).join('')}</div><p class="small muted">${_t('Αν τις δηλώσεις, οι προειδοποιήσεις μένουν κυρίως στις ασκήσεις με αυτές τις κινήσεις.')}</p></div>`:''}
+    <div class="field"><span>${_t('Από πότε')}</span><input type="date" class="bwin" style="width:170px" id="inj-f" max="${TODAY}" value="${f.f||''}"></div>
+    <div class="field"><span>${_t('Σημείωση')}</span><input class="bwin" style="width:100%;box-sizing:border-box" id="inj-nt" maxlength="140" value="${esc(f.nt||'')}" placeholder="${_t('π.χ. οδηγίες του γιατρού')}"></div></div></details>
+   ${ui.injErr?`<p class="warn" role="alert">${ui.injErr}</p>`:''}
+   <div class="row"><button class="btn pri" data-act="injsave">${_t('Αποθήκευση')}</button><button class="btn" data-act="injcancel">${_t('Άκυρο')}</button></div></div>`}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function injCard(){return`<div class="card stack" id="inj"><div class="field"><span>${_t('Τραυματισμοί')}</span><p class="small muted">${_t('Δήλωσε τι σε ενοχλεί, για να σε προειδοποιεί η εφαρμογή στις ασκήσεις που φορτώνουν το σημείο και να προτείνει πιο ήπιες. Οι οδηγίες γιατρού ή φυσικοθεραπευτή έχουν πάντα προτεραιότητα.')}</p></div>
+   ${ui.injF?injForm():`${S.inj.map(j=>`<div class="injr"><div style="min-width:0"><b>${areaTxt(j.a,j.s)}</b><p class="small muted num">${INJ_ST[j.st]} · ${j.lv}/10${j.ty?' · '+INJ_TY[j.ty]:''}${j.f?' · '+_t('από {0}',fmtD(j.f)):''}</p>${(j.mv||[]).length?`<p class="small muted">${_t('Ενοχλούν:')} ${j.mv.map(m=>MVS[m].toLowerCase()).join(', ')}</p>`:''}${j.nt?`<p class="small">${esc(j.nt)}</p>`:''}${j.st==='act'&&j.lv>5?`<p class="warn">${_t('Πάνω από 5/10: μη φορτώνεις το σημείο μέχρι να το δει γιατρός ή φυσικοθεραπευτής.')}</p>`:''}</div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="injedit" data-v="${j.id}">${_t('Αλλαγή')}</button><button class="btn sm" data-act="injdel" data-v="${j.id}" aria-label="${_t('Διαγραφή')}: ${areaTxt(j.a,j.s)}">×</button></div></div>`).join('')}
+   <div class="row"><button class="btn${S.inj.length?'':' pri'}" data-act="injnew">${_t('Προσθήκη τραυματισμού')}</button></div>${redFlags()}`}</div>`}
+const fmtD=s=>{const d=pd(s);return d.getDate()+'/'+(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
+// Κουμπί «Ενόχληση» στην κάρτα της άσκησης
+function painBlock(x,d,key){const td=S.pain.filter(p=>p.d===d&&p.x===x.id);let h=td.map(p=>`<p class="small painr"><span><b>${_t('Ενόχληση {0}/10',p.lv)}</b> · ${areaTxt(p.a,p.s)}. ${painTip(p.lv)}</span><button class="btn sm" data-act="paindel" data-v="${p.t}" aria-label="${_t('Διαγραφή')}">×</button></p>`).join('');
+  if(td.some(p=>p.lv>5))h+=redFlags();
+  if(ui.pn!==key)return h;const f=ui.pnF,near=Object.keys(AREAS).filter(a=>loadOf(x.id,a)).sort((a,b)=>loadOf(x.id,b)-loadOf(x.id,a)),all=ui.pnAll||!near.length?Object.keys(AREAS):near;
+  return h+`<div class="risk r0 stack" style="gap:12px"><div class="field"><span>${_t('Πού ενοχλεί;')}</span><div class="opt">${all.map(a=>`<button aria-pressed="${f.a===a}" data-act="painset" data-k="a" data-v="${a}">${AREAS[a]}</button>`).join('')}${all.length<Object.keys(AREAS).length?`<button data-act="painall">${_t('Αλλού…')}</button>`:''}</div></div>
+   ${f.a?`<div class="field"><span>${_t('Πλευρά')}</span>${sideOpt('painset',f.a,f.s)}</div>`:''}
+   <div class="field"><span>${_t('Πόσο (1–10)')}</span>${lvBtns('painset',f.lv,1)}</div>
+   <div class="row"><button class="btn pri sm" data-act="painsave" data-v="${x.id}"${f.a&&f.s&&f.lv?'':' disabled'}>${_t('Καταγραφή')}</button><button class="btn sm" data-act="pain" data-v="${key}">${_t('Άκυρο')}</button></div></div>`}
+// Μοτίβα: ίδιο σημείο σε τουλάχιστον 3 προπονήσεις τις τελευταίες 6 εβδομάδες
+const PN_DAYS=42;
+function painGroups(){const from=addD(TODAY,-PN_DAYS),g={};for(const p of S.pain)if(p.d>=from&&p.d<=TODAY)(g[p.a+':'+p.s]=g[p.a+':'+p.s]||[]).push(p);
+  return Object.keys(g).map(k=>{const l=g[k].sort((a,b)=>a.t-b.t),[a,s]=k.split(':'),ds=[...new Set(l.map(p=>p.d))],day=d=>Math.max(...l.filter(p=>p.d===d).map(p=>p.lv)),lv=ds.map(day);
+    const ex=[...new Set(l.map(p=>p.x))].map(id=>{const n=new Set(l.filter(p=>p.x===id).map(p=>p.d)).size,of=Object.keys(S.logs[id]||{}).filter(d=>d>=from&&d<=TODAY).length;return{id,n,of:Math.max(n,of)}}).sort((x,y)=>y.n-x.n);
+    return{k,a,s,n:ds.length,avg:lv.reduce((x,y)=>x+y,0)/lv.length,up:lv.length>2&&lv[lv.length-1]-lv[0]>=2,worse:l.some(p=>p.n==='worse'),ex,last:ds[ds.length-1],decl:S.inj.some(j=>j.a===a&&j.st!=='old'&&(j.s===s||j.s==='b'||s==='b'))}}).sort((x,y)=>y.n-x.n)}
+function painHome(){let h='';const y=S.pain.filter(p=>p.d<TODAY&&p.d>=addD(TODAY,-3)&&p.lv>2&&!p.n).sort((a,b)=>b.t-a.t)[0];
+  if(ui.pnMsg){h+=`<div class="card stack remind" role="status"><p>${ui.pnMsg}</p></div>`;ui.pnMsg=''}
+  if(y)h+=`<div class="card stack" style="gap:10px"><p><b>${_t('Πώς είναι σήμερα: {0};',areaTxt(y.a,y.s))}</b></p><p class="small muted">${_t('{0} σημείωσες ενόχληση {1}/10 στην άσκηση «{2}».',fmt(y.d),y.lv,E[y.x].n)}</p><div class="row">${[['ok',_t('Υποχώρησε')],['same',_t('Ίδια')],['worse',_t('Χειρότερα')]].map(([k,l])=>`<button class="btn sm" data-act="painnext" data-v="${k}" data-k="${y.a}:${y.s}">${l}</button>`).join('')}</div></div>`;
+  const g=painGroups().find(g=>g.n>=3&&!g.decl&&!(S.pnSkip[g.k]>=addD(TODAY,-14)));
+  if(g&&!y)h+=`<div class="card stack remind" style="gap:10px"><p><b>${_t('{0}: ενόχληση σε {1} προπονήσεις τις τελευταίες 6 εβδομάδες.',areaTxt(g.a,g.s),g.n)}</b></p><p class="small muted">${_t('Δήλωσέ το για να παίρνεις προτάσεις για πιο ήπιες ασκήσεις. Αν επιμένει, δείξ’ το σε γιατρό ή φυσικοθεραπευτή.')}</p><div class="row"><button class="btn sm pri" data-act="injfrom" data-v="${g.k}">${_t('Δήλωσέ το')}</button><button class="btn sm" data-act="painskip" data-v="${g.k}">${_t('Όχι τώρα')}</button></div></div>`;
+  return h}
+// Αριστερό / δεξί: μέσος όρος επαναλήψεων ανά πλευρά στις 3 τελευταίες προπονήσεις (ίδια κιλά). Διαφορά: ≥15% και πάντα προς την ίδια πλευρά.
+function sideDiff(id){const l=S.logs[id]||{},r=Object.keys(l).filter(d=>d>=addD(TODAY,-56)&&d<=TODAY).sort().map(d=>{const q=l[d].filter(x=>x&&x[1]>0&&x[2]>0&&x[3]>0);return q.length?[q.reduce((a,x)=>a+x[2],0)/q.length,q.reduce((a,x)=>a+x[3],0)/q.length]:null}).filter(Boolean).slice(-3);
+  if(!r.length)return null;const L=r.reduce((a,x)=>a+x[0],0)/r.length,R=r.reduce((a,x)=>a+x[1],0)/r.length,df=(L-R)/Math.max(L,R);
+  return{id,L,R,n:r.length,df,weak:r.length>1&&Math.abs(df)>=.15&&r.every(x=>Math.sign(x[0]-x[1])===Math.sign(df))?(df<0?'l':'r'):null}}
+// Μύες που υστερούν: επίπεδο κάθε άσκησης στα πρότυπα δύναμης (0–4), ανά κύριο μυ, σε σύγκριση με τη διάμεσο του χρήστη
+function weakMuscles(){const sx=S.set.sex==='m'?'m':'f',g={};for(const id in S.logs){if(!E[id]||BWX[id]||HOLD.has(id)||BWO.has(id))continue;const T=STD[sx][id]||EST[sx][id];if(!T||T.length<3)continue;
+    const s=series(id).filter(x=>x.d>=addD(TODAY,-PN_DAYS)&&x.d<=TODAY);if(!s.length)continue;const best=s.reduce((a,x)=>x.b>a.b?x:a),bw=bwAt(best.d);if(!bw)continue;const r=best.b/bw;
+    let i=0;while(i<T.length-1&&r>=T[i+1])i++;const p=r<T[0]?r/T[0]-1:i>=T.length-1?T.length-1:i+(r-T[i])/(T[i+1]-T[i]);(g[E[id].p[0]]=g[E[id].p[0]]||[]).push({id,p})}
+  const l=Object.keys(g).map(m=>({m,p:g[m].reduce((a,x)=>a+x.p,0)/g[m].length,ex:g[m].map(x=>x.id)})).sort((a,b)=>a.p-b.p);if(l.length<4)return{n:l.length,l:[]};
+  const md=(l[Math.floor((l.length-1)/2)].p+l[Math.ceil((l.length-1)/2)].p)/2,lb=p=>LK[Math.max(0,Math.min(4,Math.floor(p)))];
+  return{n:l.length,md:lb(md),l:l.filter(x=>x.p<=md-.75).map(x=>({...x,lv:lb(x.p)})).slice(0,3)}}
+function injStats(){let h=`<h3 style="margin-top:6px">${_t('Ενοχλήσεις και αδυναμίες')}</h3><p class="small muted">${_t('Μοτίβα από όσα κατέγραψες. Δεν είναι διάγνωση.')}</p>`;
+  const g=painGroups();h+=`<div class="card stack" style="gap:10px"><b>${_t('Ενοχλήσεις, τελευταίες 6 εβδομάδες')}</b>${g.length?g.map(x=>{const e=x.ex.slice(0,3).map(q=>`${E[q.id].n} (${_t('{0} από {1} φορές',q.n,q.of)})`).join(', '),tq=x.ex.map(q=>({id:q.id,l:(S.tq[q.id]||[]).slice(-1)[0]})).find(q=>q.l&&q.l.s<70);
+     return`<div><p><b>${areaTxt(x.a,x.s)}</b> · <span class="num">${x.n===1?_t('1 προπόνηση'):_t('{0} προπονήσεις',x.n)}, ${_t('μέσος όρος {0}/10',fnum(x.avg,x.avg%1?1:0))}</span></p><p class="small muted">${e}</p>${tq?`<p class="small muted">${_t('Ο τελευταίος βαθμός τεχνικής στην άσκηση «{0}» ήταν {1}. Δες την τεχνική πριν ανεβάσεις κιλά.',E[tq.id].n,tq.l.s)}</p>`:''}${x.up||x.worse||x.n>=3?`<p class="warn">${x.up||x.worse?_t('Δυναμώνει. Μείωσε το φορτίο και δείξ’ το σε γιατρό ή φυσικοθεραπευτή.'):_t('Επαναλαμβάνεται. Αν δεν υποχωρεί, δείξ’ το σε γιατρό ή φυσικοθεραπευτή.')}</p>`:''}${x.decl?'':`<button class="linkbtn small" data-act="injfrom" data-v="${x.k}">${_t('Δήλωσέ το στους τραυματισμούς')}</button>`}</div>`}).join(''):`<p class="small muted">${_t('Καμία. Αν κάτι ενοχλεί, πάτησε «Ενόχληση» στην κάρτα της άσκησης.')}</p>`}</div>`;
+  const sd=[...UNI].map(sideDiff).filter(Boolean).sort((a,b)=>(b.weak?1:0)-(a.weak?1:0)||Math.abs(b.df)-Math.abs(a.df));
+  h+=`<div class="card stack" style="gap:10px"><b>${_t('Αριστερό και δεξί')}</b>${sd.length?sd.slice(0,5).map(x=>`<div><p>${E[x.id].n} · <span class="num">${_t('αριστερά {0}, δεξιά {1}',fnum(x.L,x.L%1?1:0),fnum(x.R,x.R%1?1:0))}${HOLD.has(x.id)?'″':_t(' επαν.')}</span></p>${x.weak?`<p class="warn">${x.weak==='l'?_t('Η αριστερή πλευρά υστερεί. Ξεκίνα από αυτή και κάνε τις ίδιες επαναλήψεις και με τη δεξιά.'):_t('Η δεξιά πλευρά υστερεί. Ξεκίνα από αυτή και κάνε τις ίδιες επαναλήψεις και με την αριστερή.')}</p>`:''}</div>`).join(''):`<p class="small muted">${_t('Κατάγραψε αριστερό και δεξί σε μονόπλευρες ασκήσεις (π.χ. προβολές, κωπηλατική με αλτήρα) για να φανεί αν διαφέρουν.')}</p>`}</div>`;
+  const w=weakMuscles();h+=`<div class="card stack" style="gap:10px"><b>${_t('Μύες που υστερούν σε δύναμη')}</b>${w.n<4?`<p class="small muted">${_t('Χρειάζονται σωματικό βάρος και καταγραφές με κιλά για τουλάχιστον 4 μυϊκές ομάδες τις τελευταίες 6 εβδομάδες.')}</p>`:w.l.length?w.l.map(x=>`<div><p><b>${M[x.m]}</b> · ${_t('επίπεδο «{0}», ενώ οι περισσότεροι μύες σου είναι στο «{1}»',LVN[x.lv],LVN[w.md])}</p><p class="small muted">${x.ex.map(i=>E[i].n).join(', ')}</p></div>`).join('')+`<p class="small muted">${_t('Εκτίμηση από πρότυπα δύναμης. Επηρεάζεται από την τεχνική και από το πόσο κοντά στην αστοχία φτάνεις.')}</p>`:`<p class="small muted">${_t('Οι μυϊκές ομάδες σου είναι σε παρόμοιο επίπεδο.')}</p>`}</div>`;
+  return h}
+function injAct(a,v,b){const k=b.dataset.k;
+  if(a==='injnew'){ui.injF={st:'act'};ui.injB=ui.injMore=false}
+  if(a==='injedit'){const j=S.inj.find(x=>x.id===v);if(j){ui.injF={...j,mv:(j.mv||[]).slice()};ui.injMore=!!(j.ty||(j.mv||[]).length||j.f||j.nt);ui.scrollTo='inj'}}
+  if(a==='injfrom'){const[ar,s]=v.split(':'),l=S.pain.filter(p=>p.a===ar&&p.s===s);ui.injF={a:ar,s,st:'act',lv:l.length?l[l.length-1].lv:undefined};ui.tab='me';ui.meSec='body';ui.scrollTo='inj'}
+  if(a==='injdel'){if(!confirm(_t('Να διαγραφεί αυτός ο τραυματισμός;')))return;S.inj=S.inj.filter(x=>x.id!==v);save()}
+  if(a==='injcancel'){ui.injF=null;ui.injErr='';ui.scrollTo='inj'}
+  if(a==='injback')ui.injB=!ui.injB;
+  if(a==='injpick'){const f=ui.injF;f.mv=f.a===v?f.mv:[];f.a=v;f.s=b.dataset.s}
+  if(a==='injset'){const f=ui.injF;if(k==='mv'){f.mv=f.mv||[];f.mv=f.mv.includes(v)?f.mv.filter(x=>x!==v):[...f.mv,v]}else if(k==='ty')f.ty=f.ty===v?undefined:v;else if(k==='lv')f.lv=+v;else{if(k==='a'&&f.a!==v){f.mv=[];f.s=MID.has(v)?'b':undefined}f[k]=v}}
+  if(a==='injsave'){const f=ui.injF,ms=[!f.a&&_t('περιοχή'),f.a&&!f.s&&_t('πλευρά'),f.lv==null&&_t('ένταση'),!f.st&&_t('κατάσταση')].filter(Boolean);
+    if(ms.length)ui.injErr=_t('Συμπλήρωσε: {0}.',ms.join(', '));
+    else{ui.injErr='';const j={id:f.id||'j'+Date.now(),a:f.a,s:f.s,lv:f.lv,st:f.st};if(f.ty)j.ty=f.ty;if((f.mv||[]).length)j.mv=f.mv;if(f.f)j.f=f.f;if((f.nt||'').trim())j.nt=f.nt.trim();
+      const i=S.inj.findIndex(x=>x.id===j.id);if(i>=0)S.inj[i]=j;else S.inj.push(j);ui.injF=null;ui.scrollTo='inj';save()}}
+  if(a==='pain'){ui.pn=ui.pn===v?null:v;ui.pnF={};ui.pnAll=false}
+  if(a==='painall')ui.pnAll=true;
+  if(a==='painset'){const f=ui.pnF;if(k==='a'&&f.a!==v)f.s=MID.has(v)?'b':undefined;f[k]=k==='lv'?+v:v}
+  if(a==='painsave'){const f=ui.pnF;S.pain.push({t:Date.now(),d:ui.date,x:v,a:f.a,s:f.s,lv:f.lv});ui.pn=null;save()}
+  if(a==='paindel'){S.pain=S.pain.filter(p=>p.t!==+v);save()}
+  if(a==='painnext'){S.pain.forEach(p=>{if(p.a+':'+p.s===k&&p.d<TODAY&&!p.n)p.n=v});ui.pnMsg=v==='ok'?_t('Καλό σημάδι. Αύξησε το φορτίο σταδιακά.'):v==='same'?_t('Αν δεν έχει υποχωρήσει ως το επόμενο πρωί, το φορτίο ήταν μάλλον μεγάλο. Μείωσε κιλά ή σετ στις ασκήσεις που το ενοχλούν.'):_t('Άφησε τις ασκήσεις που το ενοχλούν μέχρι να υποχωρήσει. Αν συνεχίσει να χειροτερεύει, δείξ’ το σε γιατρό.');save()}
+  if(a==='painskip'){S.pnSkip[v]=TODAY;save()}}
+function fresh(){const set={sex:'f',exp:null,level:'int',goal:'both',mins:75,avail:[1,1,1,1,1,1,0],n:0,bwEvery:14,h:null,age:null,ag:null,cool:'on',mode:'fixed',modeFrom:null,style:'classic',theme:'auto',timer:'off',lang:'auto',lr:'on'};return{v:1,set,days:suggest(set),swaps:{},start:monday(TODAY),logs:{},done:{},tm:{},bw:[],ms:[],off:{},wk:{},wa:{},tq:{},inj:[],pain:[],pnSkip:{},t:0}}
 function norm(r){const f=fresh();if(!r||typeof r!=='object')return f;
   const o=Object.assign(f,r);o.set=Object.assign(fresh().set,r.set||{});
   if(!Array.isArray(o.days)||o.days.length!==7)o.days=suggest(o.set);
   o.days=o.days.map(x=>W[x]?x:null);
-  for(const k of['swaps','logs','done','off','wk','wa','tm','tq'])if(!o[k]||typeof o[k]!=='object'||Array.isArray(o[k]))o[k]={};
+  for(const k of['swaps','logs','done','off','wk','wa','tm','tq','pnSkip'])if(!o[k]||typeof o[k]!=='object'||Array.isArray(o[k]))o[k]={};
   for(const d of Object.keys(o.tm)){const t=o.tm[d],c={};if(!/^\d{4}-\d\d-\d\d$/.test(d)||!t||typeof t!=='object'){delete o.tm[d];continue}for(const k of['s','e','l'])if(Number.isFinite(t[k])&&t[k]>0)c[k]=t[k];if(c.e&&!(c.s&&c.e>c.s))delete c.e;if(Object.keys(c).length)o.tm[d]=c;else delete o.tm[d]}
   for(const id of Object.keys(o.tq)){const l=(E[id]&&Array.isArray(o.tq[id])?o.tq[id]:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&Number.isFinite(x.s)&&Number.isFinite(x.n)).map(x=>{const c={d:x.d,n:x.n,s:x.s};if(Number.isFinite(x.h))c.h=x.h;if(/^\d+-\d+$/.test(x.k))c.k=x.k;return c});if(l.length)o.tq[id]=l;else delete o.tq[id]}
   if(!MODES[o.set.mode])o.set.mode='fixed';
   if(o.set.cool!=='on'&&o.set.cool!=='off')o.set.cool='on';
   if(!['classic','sport','min'].includes(o.set.style))o.set.style='classic';
   if(!['auto','light','dark'].includes(o.set.theme))o.set.theme='auto';
+  // οι περιοχές ελέγχονται με AREA_MV, ίδια κλειδιά με AREAS
+  const okA=x=>x&&AREA_MV[x.a]&&['l','r','b'].includes(x.s)&&x.lv>=0&&x.lv<=10;
+  o.inj=(Array.isArray(o.inj)?o.inj:[]).filter(x=>okA(x)&&x.id&&INJ_ST[x.st]).map(x=>({...x,id:String(x.id).replace(/[^\w-]/g,''),mv:(Array.isArray(x.mv)?x.mv:[]).filter(m=>MVS[m]),ty:INJ_TY[x.ty]?x.ty:undefined,f:/^\d{4}-\d\d-\d\d$/.test(x.f)?x.f:undefined,nt:typeof x.nt==='string'?x.nt.slice(0,140):undefined}));
+  o.pain=(Array.isArray(o.pain)?o.pain:[]).filter(x=>okA(x)&&E[x.x]&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&Number.isFinite(x.t));
+  if(!['on','off'].includes(o.set.lr))o.set.lr='on';
   if(!['auto','el','en'].includes(o.set.lang))o.set.lang='auto';
   if(!['off','on','sound'].includes(o.set.timer))o.set.timer='off';
   for(const m in o.wk){if(!Array.isArray(o.wk[m])||o.wk[m].length!==7)delete o.wk[m];else o.wk[m]=o.wk[m].map(x=>W[x]?x:null)}
@@ -1866,7 +2014,7 @@ function save(){S.t=Date.now();try{localStorage.setItem('plano-proponisis',JSON.
 // ---------- Αντίγραφο ασφαλείας (τα δεδομένα μένουν μόνο στη συσκευή) ----------
 const BKEY='plano-proponisis-backup',BK_DAYS=7;
 function bkLast(){try{return +localStorage.getItem(BKEY)||0}catch(e){return 0}}
-function hasData(){return !!(Object.keys(S.logs).length||Object.keys(S.done).length||S.bw.length||Object.keys(S.tq).length)}
+function hasData(){return !!(Object.keys(S.logs).length||Object.keys(S.done).length||S.bw.length||Object.keys(S.tq).length||S.inj.length||S.pain.length)}
 function bkDue(){return hasData()&&Date.now()-bkLast()>BK_DAYS*864e5}
 function bkText(){const t=bkLast();if(!t)return _t('Δεν έχεις πάρει ακόμη αντίγραφο ασφαλείας.');const d=new Date(t);return _t('Τελευταίο αντίγραφο: ')+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()+'.'}
 function bkBanner(){return bkDue()?`<div class="card stack" role="status"><p>${_t('<b>Πάρε αντίγραφο ασφαλείας.</b> Τα δεδομένα σου αποθηκεύονται μόνο σε αυτή τη συσκευή και χάνονται αν καθαριστούν τα δεδομένα του προγράμματος περιήγησης ή αλλάξεις συσκευή.')}</p><div class="row"><button class="btn pri" data-act="bkexport">${_t('Λήψη αντιγράφου')}</button><button class="btn" data-act="tab" data-v="me">${_t('Περισσότερα')}</button></div></div>`:''}
@@ -1967,6 +2115,9 @@ function sug(x,d,wk){const id=x.id,e=E[id],[lo,hi]=rng(x.reps),pl=prevLog(id,d),
 function prevLog(id,date){const l=S.logs[id];if(!l)return null;const ds=Object.keys(l).filter(d=>d<date).sort();return ds.length?l[ds[ds.length-1]]:null}
 const e1=(w,r)=>w*(1+r/30);
 const BWX={pullup:1,dips:1};
+// Μονόπλευρες: με S.set.lr==='on' κάθε σετ γράφει [κιλά, επαν., αριστερά, δεξιά]. Το [1] είναι η πιο αδύναμη πλευρά, ώστε όλοι οι υπολογισμοί να μένουν ίδιοι.
+const UNI=new Set(['dbrow','cablelat','kickback','bulgarian','lunge','stepup','glutekick','sldl','sidebend','woodchop','pallof','sideplank']),isLR=id=>UNI.has(id)&&S.set.lr==='on';
+const lrReps=(l,r)=>l>0&&r>0?Math.min(l,r):Math.max(l,r)||0;
 const bwLast=()=>S.bw.length?S.bw[S.bw.length-1]:null;
 const bwAt=d=>{let v=null;for(const x of S.bw)if(x.d<=d)v=x.kg;return v||(S.bw[0]?S.bw[0].kg:null)};
 const bwDue=()=>{const l=bwLast();return!l||(pd(TODAY)-pd(l.d))/864e5>=S.set.bwEvery};
@@ -2099,7 +2250,7 @@ function homeStats(){const days=[...new Set([...Object.keys(S.done),...logDays()
   return{week:days.filter(d=>inW(d,m0)).length,plan:weekPlan(m0).p.filter(Boolean).length,streak}}
 function vHome(){
   const d=TODAY,mon=monday(d),wp=weekPlan(mon),i0=dow(d),wid=wp.p[i0],wk=weekIdx(d),hr=new Date().getHours(),st=homeStats(),l=bwLast();
-  let h=`<div class="hello"><span class="eyebrow">${fmt(d)}</span><h1>${hr<12?_t('Καλημέρα'):_t('Καλησπέρα')}</h1></div>${staleCard()}`;
+  let h=`<div class="hello"><span class="eyebrow">${fmt(d)}</span><h1>${hr<12?_t('Καλημέρα'):_t('Καλησπέρα')}</h1></div>${staleCard()}${painHome()}`;
   const deco=`<svg class="deco" viewBox="0 0 24 24" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>`;
   if(wid){const b=build(wid,wk),pr=dayProg(b,d),dn=!!S.done[d],started=pr.dn>0;
     h+=`<section class="hero">${deco}<span class="eyebrow">${_t('Σημερινή προπόνηση')}</span><h2>${W[wid].n}</h2><p class="muted">${W[wid].sub}</p>
@@ -2179,8 +2330,8 @@ function progHtml(pr,d){const all=pr.dn>=pr.t,t=S.tm[d]||{},live=d===TODAY&&runn
   return `<div class="wprog${all?' all':''}" id="wprog"><div class="t"><span>${pr.ex}${_t('/{0} ασκήσεις',pr.n)}${all?_t(' · έτοιμη!'):''}</span><span class="num">${pr.dn}${_t('/{0} σετ',pr.t)}</span></div><div class="pbar"><i style="width:${pr.t?Math.round(pr.dn/pr.t*100):0}%"></i></div>${wpa}</div>`}
 const firstNum=s=>{const m=String(s).match(/\d+/);return m?+m[0]:''};
 const pnum=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return n>0?n:0};
-function logSet(id,i,d,kg,r){S.logs[id]=S.logs[id]||{};const day=S.logs[id][d]=S.logs[id][d]||[];while(day.length<=i)day.push([0,0]);day[i]=day[i]||[0,0];
-  if(kg!=null)day[i][0]=kg;if(r!=null)day[i][1]=r;
+function logSet(id,i,d,kg,r,lr){S.logs[id]=S.logs[id]||{};const day=S.logs[id][d]=S.logs[id][d]||[];while(day.length<=i)day.push([0,0]);day[i]=day[i]||[0,0];
+  if(kg!=null)day[i][0]=kg;if(r!=null){day[i][1]=r;day[i].length=2;if(lr&&r>0)day[i].push(lr[0],lr[1])}
   if(!day.some(x=>x&&(x[0]||x[1]))){delete S.logs[id][d];if(!Object.keys(S.logs[id]).length)delete S.logs[id]}save()}
 // Ενημερώνει μπάρα προόδου και μετρητές χωρίς νέο render (για να μένει ανοιχτό το πληκτρολόγιο)
 function refreshDay(){if(ui.tab!=='day')return;const d=ui.date,wid=planFor(d);if(!wid)return;const b=build(wid,weekIdx(d)),el=document.getElementById('wprog');
@@ -2204,23 +2355,24 @@ function vDay(){
   if(ui.exD!==d){ui.exD=d;ui.ex=undefined}
   let ok=ui.ex;if(ok===undefined){const f=b.it.find(x=>setsDone(x.id,d,x.s)<x.s);ok=f?wid+':'+f.i:null}
   h+=staleCard(d)+tmBlock(d)+progHtml(pr,d)+(pr.dn||S.done[d]?'':`<p class="small muted sethint">${_t('Τα κουτάκια έχουν ήδη την πρόταση. Πάτησε ✓ όταν κάνεις το σετ ή άλλαξε πρώτα τα κιλά και τις επαναλήψεις.')}</p>`)+(d===TODAY&&!S.done[d]?`<div class="rtrow">${IC.timer}<span>${_t('Χρονόμετρο διαλείμματος:')} ${S.set.timer==='off'?_t('ανενεργό'):_t('ενεργό')}</span><button class="linkbtn" data-act="set" data-k="timer" data-v="${S.set.timer==='off'?'on':'off'}">${S.set.timer==='off'?_t('Ενεργοποίηση'):_t('Απενεργοποίηση')}</button></div>`:'');
-  b.it.forEach(x=>{const e=E[x.id],cur=(S.logs[x.id]||{})[d]||[],key=wid+':'+x.i,open=ok===key,k=setsDone(x.id,d,x.s),full=k>=x.s,unit=HOLD.has(x.id)?'″':_t(' επαν.');
+  b.it.forEach(x=>{const e=E[x.id],cur=(S.logs[x.id]||{})[d]||[],key=wid+':'+x.i,open=ok===key,k=setsDone(x.id,d,x.s),full=k>=x.s,rk=injRisk(x.id),unit=HOLD.has(x.id)?'″':_t(' επαν.');
     let body='';
-    if(open){const g=sug(x,d,wk),pl=prevLog(x.id,d),prp=firstNum(g.rp);
-      let rows=`<span></span><span class="hd">${BWX[x.id]?'+ kg':'kg'}</span><span class="hd">${HOLD.has(x.id)?_t('δευτ.'):_t('επαν.')}</span><span></span>`;
-      let lastKg=null;for(let i=0;i<x.s;i++){const c=cur[i],p=pl&&pl[i]||[],done=!!(c&&c[1]>0),pkg=lastKg!=null?lastKg:g.kg!=null?g.kg:p[0]?p[0]:BWX[x.id]?0:'';if(done&&(c[0]||BWX[x.id]))lastKg=c[0];const kv=done?c[0]:(c&&c[0]?c[0]:pkg),rv=done?c[1]:prp,cls=done?'ok':'pre';
+    if(open){const g=sugInj(sug(x,d,wk),x,d,rk),lr=isLR(x.id),pl=prevLog(x.id,d),prp=firstNum(g.rp);
+      let rows=`<span></span><span class="hd">${BWX[x.id]?'+ kg':'kg'}</span>${lr?`<span class="hd">${_t('Αριστ.')}</span><span class="hd">${_t('Δεξί')}</span>`:`<span class="hd">${HOLD.has(x.id)?_t('δευτ.'):_t('επαν.')}</span>`}<span></span>`;
+      let lastKg=null;for(let i=0;i<x.s;i++){const c=cur[i],p=pl&&pl[i]||[],done=!!(c&&c[1]>0),pkg=lastKg!=null?lastKg:g.kg!=null?g.kg:p[0]?p[0]:BWX[x.id]?0:'';if(done&&(c[0]||BWX[x.id]))lastKg=c[0];const kv=done?c[0]:(c&&c[0]?c[0]:pkg),rv=done?c[1]:prp,cls=done?'ok':'pre',rIn=(p,f,v,l)=>`<input id="${p}-${x.id}-${i}" class="${cls}" inputmode="numeric" enterkeyhint="done" placeholder="${HOLD.has(x.id)?_t('δευτ.'):_t('επαν.')}" value="${v||''}" data-log="${x.id}" data-i="${i}" data-f="${f}" aria-label="${HOLD.has(x.id)?_t('Δευτερόλεπτα'):_t('Επαναλήψεις')}${l}${_t(', σετ')} ${i+1}">`;
         rows+=`<span class="sn">${i+1}</span>
         <input id="w-${x.id}-${i}" class="${cls}" inputmode="decimal" enterkeyhint="next" placeholder="kg" value="${kv===''||kv==null?'':dc(kv)}" data-log="${x.id}" data-i="${i}" data-f="0" aria-label="${_t('Κιλά, σετ')} ${i+1}">
-        <input id="r-${x.id}-${i}" class="${cls}" inputmode="numeric" enterkeyhint="done" placeholder="${HOLD.has(x.id)?_t('δευτ.'):_t('επαν.')}" value="${rv||''}" data-log="${x.id}" data-i="${i}" data-f="1" aria-label="${HOLD.has(x.id)?_t('Δευτερόλεπτα'):_t('Επαναλήψεις')}${_t(', σετ')} ${i+1}">
+        ${lr?rIn('l',2,done?c[2]??c[1]:prp,' '+_t('αριστερά'))+rIn('r',3,done?c[3]??c[1]:prp,' '+_t('δεξιά')):rIn('r',1,rv,'')}
         <button class="ck" data-act="ck" data-v="${x.id}" data-i="${i}" aria-pressed="${done}" aria-label="${_t('Σετ {0} ολοκληρώθηκε',i+1)}">${IC.check}</button>`}
-      body=`<div class="exb"><p class="small muted num">${_t('Διάλειμμα {0} ανάμεσα στα σετ',x.rest>=120?(x.rest/60)+'′':x.rest+'″')}${BWX[x.id]?_t(' · κιλά = πρόσθετο βάρος (0 χωρίς βάρος)'):''}</p>
+      body=`<div class="exb">${riskBlock(x,wid,rk)}<p class="small muted num">${_t('Διάλειμμα {0} ανάμεσα στα σετ',x.rest>=120?(x.rest/60)+'′':x.rest+'″')}${BWX[x.id]?_t(' · κιλά = πρόσθετο βάρος (0 χωρίς βάρος)'):''}</p>
        <div class="sug2"><span class="k">${_t('Πρόταση')}</span><span class="v num">${g.kg!=null?(BWX[x.id]?'+':'')+dc(g.kg)+' kg × ':''}${g.rp}${unit}</span><span class="small muted">${g.why}</span></div>
-       <div class="sets2">${rows}</div>
-       <div class="row"><button class="btn sm" data-act="open" data-v="${x.id}">${_t('Τεχνική')}</button><button class="btn sm" data-act="swap" data-v="${key}" aria-expanded="${ui.swap===key}">${_t('Αλλαγή άσκησης')}</button></div>
-       ${ui.swap===key?`<div class="alts" style="margin-top:0">${alts(x.id).map(a=>`<button class="btn sm" data-act="pick" data-w="${wid}" data-i="${x.i}" data-v="${a}">${E[a].n}</button>`).join('')||('<span class="small muted">'+_t('Δεν υπάρχει εναλλακτική για τον ίδιο μυ.')+'</span>')}${(S.swaps[wid]||{})[x.i]?`<button class="btn sm" data-act="pick" data-w="${wid}" data-i="${x.i}" data-v="">${_t('Επαναφορά αρχικής')}</button>`:''}</div>`:''}</div>`}
+       <div class="sets2${lr?' lr':''}">${rows}</div>
+       <div class="row"><button class="btn sm" data-act="open" data-v="${x.id}">${_t('Τεχνική')}</button><button class="btn sm" data-act="swap" data-v="${key}" aria-expanded="${ui.swap===key}">${_t('Αλλαγή άσκησης')}</button><button class="btn sm" data-act="pain" data-v="${key}" aria-expanded="${ui.pn===key}">${_t('Ενόχληση')}</button></div>
+       ${painBlock(x,d,key)}
+       ${ui.swap===key?`<div class="alts" style="margin-top:0">${alts(x.id).map(a=>`<button class="btn sm" data-act="pick" data-w="${wid}" data-i="${x.i}" data-v="${a}">${E[a].n}${injRisk(a).r>1?' ⚠':''}</button>`).join('')||('<span class="small muted">'+_t('Δεν υπάρχει εναλλακτική για τον ίδιο μυ.')+'</span>')}${(S.swaps[wid]||{})[x.i]?`<button class="btn sm" data-act="pick" data-w="${wid}" data-i="${x.i}" data-v="">${_t('Επαναφορά αρχικής')}</button>`:''}</div>`:''}</div>`}
     h+=`<section class="card exc${open?' open':''}${full?' isdone':''}" id="ex-${x.i}">
      <div class="exh"><button class="thumb" data-act="open" data-v="${x.id}" aria-label="${_t('Τεχνική:')} ${e.n}">${fig(e,.3)}</button>
-      <button class="tt" data-act="exopen" data-v="${key}" aria-expanded="${open}"><span style="min-width:0"><span class="exn">${e.n}</span><span class="small muted num">${x.s} × ${x.reps} · ${M[e.p[0]]}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="badge ${full?'full':k?'part':''}" id="exc-${x.i}">${full?'✓ '+x.s+'/'+x.s:k+'/'+x.s}</span>${IC.chev}</span></button></div>
+      <button class="tt" data-act="exopen" data-v="${key}" aria-expanded="${open}"><span style="min-width:0"><span class="exn">${e.n}</span>${rk.r>1&&!full?`<span class="rkt">⚠ ${_t('Φορτώνει: {0}',rk.l.map(j=>AREAS[j.a]).join(', '))}</span>`:''}<span class="small muted num">${x.s} × ${x.reps} · ${M[e.p[0]]}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="badge ${full?'full':k?'part':''}" id="exc-${x.i}">${full?'✓ '+x.s+'/'+x.s:k+'/'+x.s}</span>${IC.chev}</span></button></div>
      ${body}</section>`});
   h+=coolCard(W[wid].tag,d);
   h+=S.done[d]?`<button class="btn block" data-act="done">${_t('Αναίρεση ολοκλήρωσης')}</button>`:`<button class="btn pri block" data-act="wend">${_t('Τέλος προπόνησης')}</button>`;
@@ -2299,7 +2451,7 @@ function vStats(){const H3=t=>`<h3 style="margin-top:6px">${t}</h3>`;
   let pl=0,dn=0;for(let i=N-5;i<N;i++){const wp=weekPlan(wks[i]);for(let j=0;j<7;j++){const d=addD(wks[i],j);if(d>TODAY||d<S.start||!wp.p[j])continue;pl++;if(S.done[d])dn++}}
   const avg8=perW.slice(-9,-1).reduce((a,b)=>a+b,0)/8;
   let h=`<div class="stack" id="stats" style="gap:10px"><h2>${_t('Στατιστικά')}</h2><p class="muted">${_t('Από τις προπονήσεις που ολοκλήρωσες και τα σετ που κατέγραψες σε αυτή τη συσκευή.')}</p>`;
-  if(!days.length)return h+`<p class="muted">${_t('Δεν υπάρχουν ακόμη δεδομένα. Ολοκλήρωσε μια προπόνηση ή κατάγραψε κιλά και επαναλήψεις στην καρτέλα «Σήμερα».')}</p>`+tqStats()+bwStats()+'</div>';
+  if(!days.length)return h+`<p class="muted">${_t('Δεν υπάρχουν ακόμη δεδομένα. Ολοκλήρωσε μια προπόνηση ή κατάγραψε κιλά και επαναλήψεις στην καρτέλα «Σήμερα».')}</p>`+tqStats()+(S.pain.length?injStats():'')+bwStats()+'</div>';
   // Συνέπεια
   h+=`${H3(_t('Συνέπεια'))}<div class="stat3"><div><b class="num">${days.length}</b><span class="small muted">${_t('προπονήσεις συνολικά')}</span></div><div><b class="num">${thisM}</b><span class="small muted">${_t('αυτόν τον μήνα')}</span></div><div><b class="num">${perW[N-1]}</b><span class="small muted">${_t('αυτή την εβδομάδα')}</span></div></div>
    <div class="stat3"><div><b class="num">${fnum(avg8,1)}</b><span class="small muted">${_t('μέσος όρος/εβδ. (8 εβδ.)')}</span></div><div><b class="num">${streak}</b><span class="small muted">${_t('εβδομάδες στη σειρά')}</span></div><div><b class="num">${pl?Math.round(dn/pl*100)+'%':'—'}</b><span class="small muted">${_t('τήρηση πλάνου (5 εβδ.)')}</span></div></div>
@@ -2331,7 +2483,7 @@ function vStats(){const H3=t=>`<h3 style="margin-top:6px">${t}</h3>`;
   else{h+=`<p class="small muted">${_t('Εκτιμώμενο μέγιστο (1 επανάληψη) από το καλύτερο σετ κάθε προπόνησης. Νέα ρεκόρ αυτόν τον μήνα: <b>{0}</b>.',prM)}</p><div class="card">`;
     ids.forEach(id=>{const s=series(id),l=s[s.length-1],pr=Math.max(...s.map(p=>p.b)),ref=s.filter(p=>p.d<=addD(l.d,-28)).pop()||s[0],ch=s.length>1?pct(l.b,ref.b):null,b=bwAt(l.d);
       h+=`<div class="prog"><div style="min-width:0"><b>${E[id].n}</b><p class="small muted num">${_t('Τελευταίο: {0} kg × {1} · μέγιστο ≈ {2} kg{3}<br>Ρεκόρ {4} kg ·',BWX[id]?_t('σώμα +')+l.top[0]:l.top[0],l.top[1],Math.round(l.b),b?' ('+fnum(l.b/b,2)+_t('× βάρος)'):'',Math.round(pr))} ${s.length>1?pctTxt(ch)+_t(' από ')+fmt(ref.d).split(' ')[1]:_t('1 καταγραφή')}${l.b>=pr-.01&&s.length>1?(' '+_t('· <b>νέο ρεκόρ</b>')):''}</p></div>${spark(s.slice(-12))}</div>`});h+='</div>'}
-  return h+tqStats()+bwStats()+'</div>'}
+  return h+tqStats()+injStats()+bwStats()+'</div>'}
 // Τεχνική: μέσος βαθμός ανά αναλυμένο σετ (S.tq: άσκηση → [{d ημερομηνία, n επαναλήψεις, s βαθμός, h δευτερόλεπτα κράτησης, k αρχείο}])
 function tqStats(){const ids=Object.keys(S.tq).filter(id=>E[id]&&S.tq[id].length),last=id=>S.tq[id][S.tq[id].length-1];let h=('<h3 style="margin-top:6px">'+_t('Τεχνική')+'</h3>');
   if(!ids.length)return h+('<p class="muted">'+_t('Ανάλυσε ένα σετ από τη σελίδα μιας άσκησης («Ανάλυση τεχνικής») για να φανεί εδώ ο βαθμός.')+'</p>');
@@ -2379,7 +2531,7 @@ function vMe(){
   const s=S.set,rn=recN(s),av=s.avail.filter(Boolean).length;
   const opt=(k,o)=>`<div class="opt">${Object.keys(o).map(v=>`<button aria-pressed="${String(s[k])===v}" data-act="set" data-k="${k}" data-v="${v}">${o[v]}</button>`).join('')}</div>`;
   const SEC=[['set',_t('Στοιχεία')],['body',_t('Σώμα')],['stats',_t('Στατιστικά')],['app',_t('Ρυθμίσεις')]],sec=SEC.some(x=>x[0]===ui.meSec)?ui.meSec:'set';
-  const DESC={set:_t('Με βάση αυτά προτείνεται ο αριθμός των προπονήσεων, οι επαναλήψεις και ο όγκος.'),body:_t('Σωματικό βάρος, ύψος και προαιρετικές μετρήσεις.'),stats:'',app:_t('Εμφάνιση, χρονόμετρο διαλείμματος και αντίγραφο ασφαλείας.')};
+  const DESC={set:_t('Με βάση αυτά προτείνεται ο αριθμός των προπονήσεων, οι επαναλήψεις και ο όγκος.'),body:_t('Τραυματισμοί, σωματικό βάρος, ύψος και προαιρετικές μετρήσεις.'),stats:'',app:_t('Εμφάνιση, χρονόμετρο διαλείμματος και αντίγραφο ασφαλείας.')};
   const segH=`<div class="seg" role="tablist" aria-label="${_t('Ενότητες προφίλ')}">${SEC.map(([k,l])=>`<button role="tab" aria-selected="${sec===k}" data-act="mesec" data-v="${k}">${l}</button>`).join('')}</div>`;
   const top=`${segH}<div class="head"><span class="eyebrow">${_t('Προφίλ')}</span><h1>${{set:_t('Στοιχεία προπόνησης'),body:_t('Σώμα'),stats:_t('Στατιστικά'),app:_t('Ρυθμίσεις')}[sec]}</h1>${DESC[sec]?`<p class="muted">${DESC[sec]}</p>`:''}</div>`;
   if(sec==='stats')return segH+vStats().replace(('<h2>'+_t('Στατιστικά')+'</h2>'),('<div class="head"><span class="eyebrow">'+_t('Προφίλ')+'</span><h1>'+_t('Στατιστικά')+'</h1></div>'));
@@ -2389,11 +2541,12 @@ function vMe(){
     <div class="field"><span>${EN?'Language · Γλώσσα':'Γλώσσα · Language'}</span>${opt('lang',{auto:_t('Αυτόματο'),el:'Ελληνικά',en:'English'})}</div>
     ${s.sex==='m'?`<div class="field"><span>${_t('Χρώμα θέματος')}</span>${opt('tone',{red:_t('Μπορντό'),blue:_t('Μπλε'),gray:_t('Γκρι')})}</div>`:''}</div>
    <div class="card stack"><div class="field"><span>${_t('Χρονόμετρο διαλείμματος')}</span>${opt('timer',{off:_t('Ανενεργό'),on:_t('Με δόνηση'),sound:_t('Με ήχο και δόνηση')})}<p class="small muted">${_t('Ξεκινά μόνο του όταν πατάς ✓ σε σετ της σημερινής προπόνησης, με το διάλειμμα της άσκησης. Μπορείς να προσθέσεις ή να αφαιρέσεις 15″. Η δόνηση δεν υποστηρίζεται στο iPhone. Αν η οθόνη σβήσει, το χρονόμετρο συνεχίζει, αλλά η ειδοποίηση έρχεται όταν ξανανοίξεις την εφαρμογή.')}</p></div></div>
+   <div class="card stack"><div class="field"><span>${_t('Αριστερό και δεξί')}</span>${opt('lr',{on:_t('Ξεχωριστά'),off:_t('Μαζί')})}<p class="small muted">${_t('Στις μονόπλευρες ασκήσεις (προβολές, κωπηλατική με αλτήρα κ.ά.) γράφεις επαναλήψεις για κάθε πλευρά. Οι προτάσεις βασίζονται στην πιο αδύναμη.')}</p></div></div>
    <div class="card stack"><div class="field"><span>${_t('Αντίγραφο ασφαλείας')}</span>
     <p class="small muted">${bkText()} ${_t('Τα δεδομένα αποθηκεύονται μόνο σε αυτή τη συσκευή. Πάρε αντίγραφο τακτικά, τουλάχιστον μία φορά την εβδομάδα, και φύλαξέ το σε άλλο μέρος.')}</p>
     <div class="row"><button class="btn pri" data-act="bkexport">${_t('Εξαγωγή')}</button><button class="btn" data-act="bkimport">${_t('Εισαγωγή')}</button></div>
     <input type="file" id="bkfile" accept="application/json,.json" hidden></div></div>`;
-  if(sec==='body')return top+`<div class="card stack"><div class="field"><span>${_t('Σωματικό βάρος')}</span>${bwForm('bw-me')}
+  if(sec==='body')return top+injCard()+`<div class="card stack"><div class="field"><span>${_t('Σωματικό βάρος')}</span>${bwForm('bw-me')}
      <p class="small muted num">${(()=>{const l=bwLast();if(!l)return _t('Δεν έχει καταγραφεί ακόμη.');const f=S.bw[0],d=Math.round((l.kg-f.kg)*10)/10;
        return _t('Τελευταία: {0} kg ({1}).',dc(l.kg),fmt(l.d))+(S.bw.length>1?` ${_t('Μεταβολή από {0}: {1}{2} kg.',fmt(f.d),d>0?'+':'',dc(d))}`:'')})()}</p>
      ${S.bw.length>1?spark(S.bw.slice(-12).map(x=>({b:x.kg})),_t('Τάση σωματικού βάρους')):''}</div>
@@ -2886,7 +3039,7 @@ function openEx(id){
   const L=ui.nav.includes(id)?ui.nav:[id],ni=L.indexOf(id);
   ov.innerHTML=`<div class="ovbar"><div class="row" style="gap:6px">${L.length>1?`<button class="btn sm" data-act="exnav" data-v="-1" aria-label="${_t('Προηγούμενη άσκηση:')} ${E[L[(ni-1+L.length)%L.length]].n}">‹</button><button class="btn sm" data-act="exnav" data-v="1" aria-label="${_t('Επόμενη άσκηση:')} ${E[L[(ni+1)%L.length]].n}">›</button><span class="small muted num">${ni+1} / ${L.length}</span>`:''}</div><button class="ovx" data-act="close" aria-label="${_t('Κλείσιμο')}">×</button></div>
   <div class="wrap stack" style="padding-block:14px 40px">
-   <div class="row"><div class="grow"><span class="eyebrow">${CATS[e.cat]}${EN?'':' · '+e.en}</span><h1 id="ov-h">${e.n}</h1></div></div>
+   <div class="row"><div class="grow"><span class="eyebrow">${CATS[e.cat]}${EN?'':' · '+e.en}</span><h1 id="ov-h">${e.n}</h1></div></div>${(k=>k.r?`<p class="risk${k.r===1?' r1':''}"><b>${k.r>1?_t('Φορτώνει πολύ: {0}.',k.l.map(j=>areaTxt(j.a,j.s)).join(' · ')):_t('Φορτώνει μέτρια: {0}.',k.l.map(j=>areaTxt(j.a,j.s)).join(' · '))}</b></p>`:'')(injRisk(id))}
    <div class="m3 anim"><div id="mq"></div><p class="m3lab" id="mq-load" hidden>${_t('Φόρτωση χαρακτήρα…')}</p><p class="phase" id="phase" aria-live="off"></p>
     <div class="m3bar"><button class="btn sm" data-act="sprev" aria-label="${_t('Προηγούμενο βήμα')}">${_t('◀ Βήμα')}</button><button class="btn sm" id="pp" data-act="pp">${anim.play?_t('Παύση'):_t('Αναπαραγωγή')}</button><button class="btn sm" data-act="snext" aria-label="${_t('Επόμενο βήμα')}">${_t('Βήμα ▶')}</button><button class="btn sm" data-act="slow" aria-pressed="${anim.slow}" id="slow">${_t('Αργή κίνηση')}</button></div>
     <div class="m3bar" id="mq-views" style="padding-top:0"><button class="btn sm" data-act="aview" data-v="front">${_t('Μπροστά')}</button><button class="btn sm" data-act="aview" data-v="side">${_t('Πλάι')}</button><button class="btn sm" data-act="aview" data-v="back">${_t('Πίσω')}</button><button class="btn sm" data-act="aview" data-v="diag">${_t('Διαγώνια')}</button></div>
@@ -2903,7 +3056,7 @@ function openEx(id){
     <div class="row small"><span class="row" style="gap:6px"><span class="dot p" style="margin:0"></span>${_t('Κύριοι')}</span><span class="row" style="gap:6px"><span class="dot s" style="margin:0"></span>${_t('Βοηθητικοί')}</span><span class="row" style="gap:6px"><span class="dot" style="margin:0"></span>${_t('Χωρίς ουσιαστική συμμετοχή')}</span></div>
     ${[[0,_t('Κύριοι μύες'),'p'],[1,_t('Βοηθητικοί μύες'),'s']].map(([k,t,c])=>(MX[id]||[[],[]])[k].length?`<div class="mlist"><h3>${t}</h3>${MX[id][k].map(m=>`<button class="mrow" data-act="msel" data-v="${m}" aria-pressed="false"><span class="dot ${c}"></span><span><b>${MD[m][0]}</b><span class="small muted">${MD[m][1]}</span></span></button>`).join('')}</div>`:'').join('')}</section>
    <section class="stack" style="gap:8px"><h2>${_t('Συχνά λάθη')}</h2><ul class="err">${e.err.map(c=>`<li>${c}</li>`).join('')}</ul></section>
-   <section class="stack" style="gap:8px"><h2>${_t('Οι τελευταίες σου καταγραφές')}</h2>${s.length?`<div class="card">${s.map(x=>`<p class="small num"><b>${fmt(x.d)}</b> · ${(S.logs[id][x.d]||[]).filter(q=>q&&(q[0]||BWX[id])&&q[1]).map(q=>(BWX[id]?'+':'')+q[0]+' kg×'+q[1]).join(', ')}</p>`).join('')}</div>`:('<p class="muted">'+_t('Δεν υπάρχουν ακόμη καταγραφές για αυτή την άσκηση.')+'</p>')}</section>
+   <section class="stack" style="gap:8px"><h2>${_t('Οι τελευταίες σου καταγραφές')}</h2>${s.length?`<div class="card">${s.map(x=>`<p class="small num"><b>${fmt(x.d)}</b> · ${(S.logs[id][x.d]||[]).filter(q=>q&&(q[0]||BWX[id])&&q[1]).map(q=>(BWX[id]?'+':'')+q[0]+' kg×'+(q[2]!=null?`${q[2]}/${q[3]}`:q[1])).join(', ')}</p>`).join('')}</div>`:('<p class="muted">'+_t('Δεν υπάρχουν ακόμη καταγραφές για αυτή την άσκηση.')+'</p>')}</section>
   </div>`;
   ov.hidden=false;ov.scrollTop=0;document.body.style.overflow='hidden';mountAnim(id);mount3d(id);
   cancelAnimationFrame(anim.raf);frame(performance.now())}
@@ -2945,7 +3098,7 @@ document.addEventListener('click',ev=>{
   if(a==='ck'){const id=v,i=+b.dataset.i,d=ui.date,c=((S.logs[id]||{})[d]||[])[i],js=ui.justSaved;ui.justSaved=null;
     const was=!!(c&&c[1]>0),recent=js&&js.k===id+':'+i&&Date.now()-js.t<900;
     if(was&&!recent)logSet(id,i,d,null,0);
-    else if(!was){const kI=document.getElementById(`w-${id}-${i}`),rI=document.getElementById(`r-${id}-${i}`),r=pnum(rI&&rI.value);if(!(r>0)){if(rI)rI.focus();return}if(kI&&!kI.value.trim()&&!(BWO.has(id)||E[id].bw||BWX[id])){kI.focus();return}logSet(id,i,d,pnum(kI&&kI.value),r);markSetTime(d);startRest(id)}
+    else if(!was){const kI=document.getElementById(`w-${id}-${i}`),rI=document.getElementById(`r-${id}-${i}`),lI=document.getElementById(`l-${id}-${i}`),lr=lI&&[pnum(lI.value),pnum(rI.value)],r=lr?lrReps(...lr):pnum(rI&&rI.value);if(!(r>0)){if(rI)rI.focus();return}if(kI&&!kI.value.trim()&&!(BWO.has(id)||E[id].bw||BWX[id])){kI.focus();return}logSet(id,i,d,pnum(kI&&kI.value),r,lr);markSetTime(d);startRest(id)}
     if(was&&!recent&&RT)stopRest();
     const wid=planFor(d);if(wid){const bb=build(wid,weekIdx(d)),x=bb.it.find(z=>z.id===id);
       if(x&&setsDone(id,d,x.s)>=x.s&&(!was||recent)){const nx=bb.it.find(z=>setsDone(z.id,d,z.s)<z.s);ui.ex=nx?wid+':'+nx.i:null;ui.exD=d;if(nx)ui.scrollTo='ex-'+nx.i}}}
@@ -2955,6 +3108,7 @@ document.addEventListener('click',ev=>{
   if(a==='swap')ui.swap=ui.swap===v?null:v;
   if(a==='pick'){const w=b.dataset.w,i=b.dataset.i;S.swaps[w]=S.swaps[w]||{};if(v)S.swaps[w][i]=v;else delete S.swaps[w][i];ui.swap=null;save()}
   if(a==='done'){const d=ui.date;if(S.done[d])undoDone(d);else{S.done[d]=planFor(d);stopRest();save()}}
+  if(/^(inj|pain)/.test(a))injAct(a,v,b);
   if(a==='undone')undoDone(v||ui.date);
   if(a==='wcancel'){if(ui.cancelAsk===v)ui.cancelAsk=null;else if(hasSets(v))ui.cancelAsk=v;else cancelWorkout(v,false)}
   if(a==='wcx')cancelWorkout(v,b.dataset.k==='all');
@@ -3018,19 +3172,20 @@ document.addEventListener('click',ev=>{
   if(a==='bkexport')bkExport();
   if(a==='bkimport'){const f=document.getElementById('bkfile');if(f)f.click();return}
   render()});
-document.addEventListener('toggle',ev=>{if(ev.target.id==='cool')ui.cool=ev.target.open},true);
+document.addEventListener('toggle',ev=>{if(ev.target.id==='cool')ui.cool=ev.target.open;if(ev.target.id==='injmore')ui.injMore=ev.target.open},true);
 document.addEventListener('change',ev=>{
   const t=ev.target;
   if(t.id==='bkfile'){if(t.files&&t.files[0])bkImport(t.files[0]);t.value='';return}
+  if(t.id==='inj-f'||t.id==='inj-nt'){if(ui.injF)ui.injF[t.id==='inj-f'?'f':'nt']=t.value;return}
   if(t.id==='off-from'||t.id==='off-to'){ui[t.id==='off-from'?'offF':'offT']=t.value;return}
   if(t.dataset.day!==undefined){if(perWeek())setDay(monday(ui.date),+t.dataset.day,t.value||null);else S.days[+t.dataset.day]=t.value||null;save();render();return}
   if(t.dataset.log){const id=t.dataset.log,i=+t.dataset.i,f=+t.dataset.f,d=ui.date;
-    const kI=document.getElementById(`w-${id}-${i}`),rI=document.getElementById(`r-${id}-${i}`);
+    const kI=document.getElementById(`w-${id}-${i}`),rI=document.getElementById(`r-${id}-${i}`),lI=document.getElementById(`l-${id}-${i}`),lr=lI&&[pnum(lI.value),pnum(rI.value)];
     // Οι επαναλήψεις ολοκληρώνουν το σετ μαζί με τα κιλά που φαίνονται· τα κιλά μόνα τους δεν το ολοκληρώνουν
     const c0=((S.logs[id]||{})[d]||[])[i],was0=!!(c0&&c0[1]>0);
-    if(f===1)logSet(id,i,d,pnum(kI&&kI.value),pnum(t.value));else logSet(id,i,d,pnum(t.value),null);
+    if(f>0)logSet(id,i,d,pnum(kI&&kI.value),lr?lrReps(...lr):pnum(t.value),lr);else logSet(id,i,d,pnum(t.value),null);
     const c=((S.logs[id]||{})[d]||[])[i],done=!!(c&&c[1]>0);
-    t.classList.remove('pre');if(done){[kI,rI].forEach(x=>{if(x){x.classList.remove('pre');x.classList.add('ok')}})}else if(rI)rI.classList.remove('ok');
+    t.classList.remove('pre');if(done){[kI,rI,lI].forEach(x=>{if(x){x.classList.remove('pre');x.classList.add('ok')}})}else[rI,lI].forEach(x=>x&&x.classList.remove('ok'));
     const ck=document.querySelector(`[data-act=ck][data-v="${id}"][data-i="${i}"]`);if(ck)ck.setAttribute('aria-pressed',done);
     ui.justSaved={k:id+':'+i,t:Date.now()};if(done&&!was0){markSetTime(d);startRest(id)}refreshDay()}});
 document.addEventListener('focusin',ev=>{const t=ev.target;if(t.matches&&t.matches('.sets2 input'))setTimeout(()=>{try{t.select()}catch(e){}},0)});

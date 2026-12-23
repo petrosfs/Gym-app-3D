@@ -1962,7 +1962,7 @@ function sug(x,d,wk){const id=x.id,e=E[id],[lo,hi]=rng(x.reps),pl=prevLog(id,d),
   const isEst=!STD[sx][id]&&!!EST[sx][id];if((STD[sx][id]||EST[sx][id])&&b){const T=STD[sx][id]||EST[sx][id],ratio=T[Math.min(li,T.length-1)],isBar=['squat','bench','deadlift','bbrow','hipthrust','mpress','rdl','cgbench','goodmorning'].includes(id),isDb=/db/.test(e.eq||'')||id==='sidebend',st=isDb?1:2.5;
     let kg=rdn(ratio*b.kg*.5*(ageInfo().senior?.9:1),st);if(isBar&&kg<20)kg=20;if(kg<st)kg=st;
     const note=isBar?_t(' (η άδεια μπάρα είναι συνήθως 20 kg)'):id==='goblet'||id==='sidebend'?_t(' (ένας αλτήρας)'):isDb?_t(' (ανά αλτήρα)'):'';
-    return{kg,rp:`${lo}`,why:`${isEst?_t('Εκτίμηση (δεν υπάρχουν καθαρά όρια για αυτή την άσκηση). '):''}${_t('Πρώτη φορά, πολύ συντηρητικά: περίπου το 50% του μέγιστου που αντιστοιχεί στο επίπεδο «{0}» για σωματικό βάρος {1} kg{2}. Αν βγαίνει πολύ εύκολα, ανέβα {3} kg στο επόμενο σετ.',LVN[S.set.level],dc(b.kg),note,isDb?'1–2':'2,5–5')}`}}
+    return{kg,rp:`${lo}`,why:`${isEst?_t('Εκτίμηση (δεν υπάρχουν καθαρά όρια για αυτή την άσκηση). '):''}${_t('Πρώτη φορά, πολύ συντηρητικά: περίπου το 50% του μέγιστου που αντιστοιχεί στο επίπεδο «{0}» για σωματικό βάρος {1} kg{2}. Αν βγαίνει πολύ εύκολα, ανέβα {3} kg στο επόμενο σετ.',LVN[S.set.level],dc(b.kg),note,isDb?'1–2':dc('2.5')+'–5')}`}}
   return{kg:null,rp:`${lo}`,why:_t('Πρώτη φορά: βάρος που θα σήκωνες άνετα {0} φορές. Από την επόμενη φορά η πρόταση βγαίνει από τις καταγραφές σου.',hi+4)}}
 function prevLog(id,date){const l=S.logs[id];if(!l)return null;const ds=Object.keys(l).filter(d=>d<date).sort();return ds.length?l[ds[ds.length-1]]:null}
 const e1=(w,r)=>w*(1+r/30);

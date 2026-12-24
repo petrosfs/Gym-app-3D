@@ -2010,7 +2010,7 @@ function norm(r){const f=fresh();if(!r||typeof r!=='object')return f;
   if(!Array.isArray(o.ms))o.ms=[];
   return o}
 // Έκδοση που φαίνεται στις Ρυθμίσεις: ίδιος αριθμός με το VERSION στο sw.js (το ελέγχει το tools/check-i18n.mjs)
-const APPV=19;
+const APPV=20;
 let S=fresh();
 try{const raw=localStorage.getItem('plano-proponisis');if(raw)S=norm(JSON.parse(raw))}catch(e){}
 let ui={tab:'home',date:TODAY,meSec:'set',plan:'week',cat:'all',swap:null,q:'',nav:[]};

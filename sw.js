@@ -1,9 +1,9 @@
 // Service worker: offline λειτουργία. Για νέα έκδοση των αρχείων δεδομένων (JSON) άλλαξε το VERSION.
-const VERSION = 'v19';
+const VERSION = 'v20';
 const SHELL = 'gym-shell-' + VERSION;
 const DATA = 'gym-data-' + VERSION;
 const EXT = 'gym-ext-' + VERSION;
-// Μοντέλο στάσης (~20 MB): κατεβαίνει μόνο όταν ανοίξει η ανάλυση τεχνικής και μένει ανάμεσα στις εκδόσεις. Αν αλλάξει το vendor/, άλλαξε τον αριθμό.
+// Μοντέλο στάσης (~25 MB): κατεβαίνει μόνο όταν ανοίξει η ανάλυση τεχνικής και μένει ανάμεσα στις εκδόσεις. Αν αλλάξει το vendor/, άλλαξε τον αριθμό.
 const POSE = 'gym-pose-1';
 
 const SHELL_FILES = ['./', 'index.html', 'en.js', 'technique.js', 'manifest.webmanifest', 'manifest.en.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/icon.svg'];

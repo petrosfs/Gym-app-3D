@@ -4,6 +4,7 @@
 
 // Κείμενα: _t() και EN ορίζονται στο index.html (μεταφράσεις στο en.js).
 const VENDOR = new URL('vendor/mediapipe/', import.meta.url).href;
+let LITE = false; // το ελαφρύ μοντέλο, μόνο όταν η συσκευή αποδειχθεί αργή
 
 // ---------- Ομάδες ασκήσεων και κανόνες ----------
 // sig: η γωνία που μετράει τις επαναλήψεις. rest: 'high' = η επανάληψη ξεκινά τεντωμένη (π.χ. καθιστό), 'low' = ξεκινά λυγισμένη (π.χ. πιέσεις ώμων).
@@ -238,7 +239,7 @@ Object.assign(GROUPS, {
       C_.at(h, 'knee', _t('Γόνατα ελαφρά λυγισμένα'), 130, 115, _t('Μη λυγίζεις πολύ τα γόνατα· η κίνηση γίνεται από τα ισχία.')); C_.ecc(h); } },
   thrust: { ids: ['hipthrust', 'bridge'], xids: ['hipthrust'], sig: 'hip', rest: 'low', ada: 24, need: ['sh', 'hip', 'kn'], live: ['hip', 'knee'],
     setup: SIDE + _t('στο ύψος της λεκάνης, ώστε να φαίνονται οι ώμοι, η λεκάνη και τα πόδια.'),
-    chk: (h, id) => { C_.max(h, 'hip', _t('Τέντωμα ισχίων πάνω'), 163, 152, _t('Σήκωσε τα ισχία ως την ευθεία ώμων–ισχίων–γονάτων.')); C_.min(h, 'hip', _t('Κατέβασμα'), id === 'bridge' ? 138 : 150, id === 'bridge' ? 148 : 160, _t('Κατέβασε περισσότερο τη λεκάνη ανάμεσα στις επαναλήψεις.'));
+    chk: (h, id) => { C_.max(h, 'hip', _t('Τέντωμα ισχίων πάνω'), 163, 152, _t('Σήκωσε τα ισχία ως την ευθεία ώμων–ισχίων–γονάτων.')); C_.min(h, 'hip', _t('Κατέβασμα'), id === 'bridge' ? 138 : 155, id === 'bridge' ? 148 : 164, _t('Κατέβασε περισσότερο τη λεκάνη ανάμεσα στις επαναλήψεις.'));
       // Στο hip thrust ο δίσκος κρύβει λεκάνη και γόνατο, οπότε η θέση των ποδιών ελέγχεται μόνο στη γέφυρα
       if (id === 'bridge') { const k = h.med('knee', h.pk), a = 58, b = 105; h.add(_t('Θέση ποδιών (γόνατα πάνω)'), r0(k), k >= a && k <= b ? 1 : k >= a - 12 && k <= b + 12 ? .5 : 0, '°', k < a ? _t('Βάλε τα πέλματα λίγο πιο μακριά από τη λεκάνη.') : _t('Φέρε τα πέλματα λίγο πιο κοντά στη λεκάνη.')); } C_.ecc(h); } },
   // --- Κορμός
@@ -317,6 +318,16 @@ Object.assign(GROUPS, {
 });
 export const groupOf = id => Object.keys(GROUPS).find(k => GROUPS[k].ids.includes(id)) || null;
 export const isExp = id => { const G = GROUPS[groupOf(id)]; return !!G && (!!G.x || (G.xids || []).includes(id)); };
+// Θέση κάμερας που χρειάζεται κάθε ομάδα. Γωνία σώματος ως προς την κάμερα: 0° = μπροστά ή πίσω, 90° = πλάι.
+const VIEW_F = ['ohp', 'pull', 'latraise', 'cablelat', 'latpull', 'sideplank', 'open', 'fly', 'abduct', 'sidebend'], VIEW_D = ['bench', 'row', 'bulgarian'];
+const viewOk = (gk, y, id) => VIEW_F.includes(gk) ? y < 38 : VIEW_D.includes(gk) ? y > 20 && (y < 84 || id === 'cablerow') : y > 42;
+// Από τη γραμμή των ώμων στις συντεταγμένες βάθους του μοντέλου
+export function bodyYaw(w) { if (!w) return null; const a = w[11], b = w[12], x = a.x - b.x, y = a.y - b.y, z = a.z - b.z, n = Math.hypot(x, y, z); return n ? deg(Math.asin(Math.min(1, Math.abs(z) / n))) : null; }
+// Συχνότερα λάθη σε όλο το σετ: [{msg, k πόσες επαναλήψεις}], τα πιο συχνά πρώτα
+export function setTips(reps) {
+  const m = new Map(); reps.forEach(r => new Set(r.checks.filter(c => c.score != null && c.score < 1).map(c => c.msg)).forEach(x => m.set(x, (m.get(x) || 0) + 1)));
+  return [...m].map(([msg, k]) => ({ msg, k })).sort((a, b) => b.k - a.k);
+}
 const restOf = (G, id) => typeof G.rest === 'function' ? G.rest(id) : G.rest || (id === 'deadlift' ? 'low' : 'high'); // deadlift: η επανάληψη ξεκινά από το πάτωμα
 // Γενικός έλεγχος για τις ομάδες του πίνακα
 function tableChecks(G, id, R) {
@@ -342,20 +353,34 @@ const worst = C => C.filter(c => c.score != null && c.score < 1).sort((a, b) => 
 // ---------- Ανιχνευτής επαναλήψεων ----------
 export function createAnalyzer(id) {
   const G = GROUPS[groupOf(id)];
-  return G.hold ? holdAnalyzer(id) : G.both ? bothSides(id) : repAnalyzer(id);
+  const A = G.hold ? holdAnalyzer(id) : G.both ? bothSides(id) : repAnalyzer(id), push = A.push, f = steady();
+  A.push = (lm, t, W, H) => push(f(lm, t), t, W, H);
+  return A;
+}
+// Διάμεσος τριών καρέ σε κάθε σημείο: ένα μεμονωμένο λάθος καρέ (άλμα του σκελετού) δεν γίνεται επανάληψη
+function steady() {
+  const H = [], mid = (a, b, c) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+  return (lm, t) => {
+    if (H.length && (t - H[H.length - 1].t > .5 || t < H[H.length - 1].t)) H.length = 0;
+    H.push({ t, lm }); if (H.length > 3) H.shift(); if (H.length < 3) return lm;
+    const [a, b, c] = H.map(h => h.lm);
+    return c.map((p, i) => ({ ...p, x: mid(a[i].x, b[i].x, p.x), y: mid(a[i].y, b[i].y, p.y) }));
+  };
 }
 const SMOOTH = ['knee', 'hip', 'elbow', 'elbowL', 'elbowR', 'body', 'lean', 'trunk', 'arm', 'armL', 'armR', 'wspan', 'kspan', 'reach', 'lat', 'elbowAvg', 'armAvg', 'wrUpAvg', 'kneeO', 'kneeSt', 'bodyFr'];
 function repAnalyzer(id, fix) { // fix: σταθερή πλευρά (0 αριστερά, 1 δεξιά), αλλιώς αυτή που φαίνεται καλύτερα
   const gk = groupOf(id), G = GROUPS[gk];
   const rest = restOf(G, id);
-  const keys = needOf(gk), A = { id, gk, rest, reps: [], state: 'idle', cur: null, sv: [0, 0], jit: [[], []], jb: [0, 0], ema: null, lowVis: 0, pre: [], dir: 0, len: { thigh: [], shin: [] } };
+  const keys = needOf(gk), A = { id, gk, rest, reps: [], state: 'idle', cur: null, sv: [0, 0], jit: [[], []], jb: [0, 0], ema: null, lowVis: 0, part: 0, st: [], pre: [], dir: 0, len: { thigh: [], shin: [] } };
   // Προσαρμοζόμενα όρια: από το εύρος των τελευταίων 12″, με αφετηρία την ακραία θέση ηρεμίας
   const W12 = []; let lim = G;
   const adapt = (v, t) => { W12.push([t, v]); while (t - W12[0][0] > 12) W12.shift(); const w = W12.map(x => x[1]).sort((a, b) => a - b), q = p => w[Math.round((w.length - 1) * p)], a = q(.03), b = q(.97), r = Math.max(b - a, G.ada);
     lim = rest === 'high' ? { hi: b - r * .3, lo: b - r * .62 } : { lo: a + r * .3, hi: a + r * .62 }; };
   const inRest = v => rest === 'high' ? v > lim.hi : v < lim.lo;
   const inWork = v => rest === 'high' ? v < lim.lo : v > lim.hi;
-  const score = R => { R.checks = checks(gk, id, R); R.score = repScore(R.checks); };
+  const score = R => { R.checks = checks(gk, id, R);
+    if (R.rel < .85) R.checks.unshift({ name: _t('Εύρος σε σχέση με το σετ'), val: Math.round(R.rel * 100), unit: '%', score: R.rel < .72 ? 0 : .5, msg: _t('Η κίνηση βγήκε μικρότερη από τις προηγούμενες. Κράτα ίδιο εύρος ως το τέλος, ακόμη κι αν χρειαστεί λιγότερο βάρος.') });
+    R.score = repScore(R.checks); };
   let keep = null; // στον πίνακα η πλευρά αλλάζει μόνο με καθαρή διαφορά, ώστε να μη γίνεται ψεύτικη κίνηση από την εναλλαγή
   const sideNow = () => { if (fix != null) return fix; const b = A.sv[0] >= A.sv[1] ? 0 : 1; if (!G.chk) return b; if (keep == null || (b !== keep && A.sv[b] - A.sv[keep] > .1)) keep = b; return keep; };
   A.view = (lm, W, H) => measure(toPx(lm, W, H), sideNow(), keys, Math.sign(A.dir));
@@ -374,10 +399,17 @@ function repAnalyzer(id, fix) { // fix: σταθερή πλευρά (0 αρισ�
     m.elbowAvg = (m.elbowL + m.elbowR) / 2; m.armAvg = (m.armL + m.armR) / 2; m.wrUpAvg = ((P[11].y + P[12].y) - (P[15].y + P[16].y)) / 2 / m.torso; m.knY = m.pts.kn.y;
     A.tor = A.tor ? A.tor * .97 + m.torso * .03 : m.torso; m.hipH = -(P[23].y + P[24].y) / 2 / A.tor; // ύψος λεκάνης σε μήκη κορμού
     if (m.vis < .5) { A.lowVis++; return m; } else A.lowVis = 0;
+    // Sumo: τα γόνατα ανοίγουν προς την κάμερα και η γωνία τους δεν φαίνεται από το πλάι. Το βάθος βγαίνει από το πόσο κατέβηκε η λεκάνη σε σχέση με την όρθια θέση.
+    if (id === 'sumosq') {
+      const h = (P[27].y + P[28].y - P[23].y - P[24].y) / 2; A.st.push([t, h]); while (t - A.st[0][0] > 25) A.st.shift();
+      const up = A.st.map(x => x[1]).sort((x, y) => x - y)[Math.floor((A.st.length - 1) * .95)]; if (up > 0 && h > 0) m.knee = 2 * deg(Math.asin(Math.min(1, h / up) * .99));
+    }
+    // Κανένας αγκώνας δεν ανοίγει πάνω από 400° το δευτερόλεπτο σε πίεση πάγκου: πιο απότομη αλλαγή είναι λάθος του σκελετού
+    if (gk === 'bench' && A.ema && t - A.ema.t < .5) { const x = 400 * (t - A.ema.t); m.elbow = Math.max(A.ema.elbow - x, Math.min(A.ema.elbow + x, m.elbow)); }
     if (A.ema && t - A.ema.t < .5) SMOOTH.forEach(k => { m[k] = A.ema[k] * .45 + m[k] * .55; });
     A.ema = m;
     // Τα μήκη των οστών δεν αλλάζουν σε πλάγια λήψη: αν ο μηρός ή η κνήμη «μίκρυνε» πολύ, το γόνατο είναι κρυμμένο
-    for (const k of ['thigh', 'shin']) { const L = A.len[k]; L.push(m[k]); if (L.length > 240) L.shift(); if (L.length > 10) { const r = m[k] / [...L].sort((a, b) => a - b)[Math.floor(L.length * .7)]; if (r < .72 || r > 1.35) m.knOK = false; } }
+    for (const k of ['thigh', 'shin']) { const L = A.len[k]; L.push(m[k]); if (L.length > 240) L.shift(); if (L.length > 10) { const r = m[k] / [...L].sort((a, b) => a - b)[Math.floor(L.length * .7)]; if (id !== 'sumosq' && (r < .72 || r > 1.35)) m.knOK = false; } }
     const v = m[G.sig]; if (G.ada) adapt(v, t);
     if (A.state === 'idle') { if (inRest(v)) A.state = 'rest'; else return m; }
     if (A.state === 'rest') {
@@ -390,15 +422,40 @@ function repAnalyzer(id, fix) { // fix: σταθερή πλευρά (0 αρισ�
       A.cur = { t0: t, pre: A.pre, frames: [m], work: false }; A.pre = []; A.state = 'move'; return m;
     }
     const c = A.cur; c.frames.push(m);
+    // d: πόσο μακριά είναι από την αρχική θέση (0) προς το τέλος της κίνησης (1), με βάση τα όρια
+    const d = (rest === 'high' ? lim.hi - v : v - lim.lo) / (lim.hi - lim.lo);
+    if (d > (c.far ?? -9)) c.far = d;
     if (inWork(v)) c.work = true;
+    // Γύρισε τουλάχιστον ως τη μέση και ξαναμπαίνει στην κίνηση χωρίς να έχει τεντώσει: είναι νέα επανάληψη, όχι συνέχεια της ίδιας
+    if (c.work && id !== 'hipthrust') { // εκεί ο δίσκος κρύβει τη λεκάνη και το σήμα τρέμει
+      const s = rest === 'high' ? -1 : 1, top = A.reps.length ? mid(A.reps.map(r => r.span.top)) : c.frames[0][G.sig];
+      if (c.end == null || (v - c.end) * s > 0) { if (!c.back) c.end = v; }
+      const p = (v - top) / ((c.end - top) || 1);
+      if (p < .5 && (!c.back || p < c.back.p)) c.back = { p, t, m };
+      if (c.back && p > .8 && c.back.t - c.t0 >= .6 && t - c.back.t >= .25) {
+        const k = c.frames.indexOf(c.back.m), next = c.frames.slice(k), t1 = c.back.t;
+        c.frames = c.frames.slice(0, k + 1); done(c, t1, []);
+        A.cur = { t0: t1, pre: [], frames: next, work: true, far: d, end: v }; return m;
+      }
+    }
     if (inRest(v)) {
       if (c.work && t - c.t0 >= .4) done(c, t, [m]);
+      else if (!c.work && t - c.t0 >= .6 && (A.reps.length > 1 ? rel(span([...c.pre, ...c.frames])) > .35 : c.far > .5)) A.part++;
       A.cur = null; A.pre = [m]; A.state = 'rest';
     } else if (t - c.t0 > 20) { A.cur = null; A.state = 'idle'; } // πολύ μεγάλη κίνηση: όχι επανάληψη
     return m;
   };
+  // Βάθος της κίνησης σε σχέση με τις προηγούμενες επαναλήψεις του σετ (1 = το συνηθισμένο)
+  const mid = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+  const span = fr => { const V = fr.map(f => f[G.sig]), a = Math.min(...V), b = Math.max(...V); return rest === 'high' ? { top: b, end: a } : { top: a, end: b }; };
+  function rel(sp) {
+    if (A.reps.length < 2) return 1;
+    const top = mid(A.reps.map(r => r.span.top)), end = mid(A.reps.map(r => r.span.end)); return (sp.end - top) / ((end - top) || 1);
+  }
   function done(c, t, after) {
-    const R = { n: A.reps.length + 1, t0: c.t0, t1: t, pre: c.pre, frames: c.frames, after, low: rest === 'low', side: c.frames[0].side };
+    const sp = span([...c.pre, ...c.frames]);
+    const q = rel(sp); if (q < .6) { A.part++; return; } // μισή κίνηση: αναφέρεται στο τέλος, δεν μετράει
+    const R = { n: A.reps.length + 1, t0: c.t0, t1: t, pre: c.pre, frames: c.frames, after, low: rest === 'low', side: c.frames[0].side, span: sp, rel: q };
     score(R); A.reps.push(R); A.onRep && A.onRep(R);
   }
   // Τέλος βίντεο ή σετ: αν η προσπάθεια είχε ολοκληρωθεί αλλά δεν φάνηκε η επιστροφή, η τελευταία επανάληψη μετράει
@@ -418,7 +475,7 @@ function bothSides(id) {
   }; });
   const pick = () => { const m = cs.map(c => c.state === 'move'); return m[0] !== m[1] ? cs[m[0] ? 0 : 1] : cs[cs[0].sv[0] >= cs[0].sv[1] ? 0 : 1]; };
   A.view = (...a) => pick().view(...a);
-  A.push = (...a) => { const ms = cs.map(c => c.push(...a)), c = pick(); A.state = c.state; A.lowVis = Math.min(cs[0].lowVis, cs[1].lowVis); return ms[cs.indexOf(c)]; };
+  A.push = (...a) => { const ms = cs.map(c => c.push(...a)), c = pick(); A.state = c.state; A.lowVis = Math.min(cs[0].lowVis, cs[1].lowVis); A.part = Math.min(cs[0].part, cs[1].part); return ms[cs.indexOf(c)]; };
   A.end = () => cs.forEach(c => c.end());
   return A;
 }
@@ -549,19 +606,22 @@ export function open(id, name, onClose, onSave) {
   window.addEventListener('keydown', T.onKey, true);
   root.addEventListener('keydown', e => e.stopPropagation());
 
+  // Κανονικά φορτώνει το ακριβές μοντέλο (full). Σε συσκευή που δεν το προλαβαίνει γυρίζει στο ελαφρύ (lite).
   async function ensureModel() {
-    if (T.lm) return;
-    msg(_t('Φόρτωση μοντέλου στάσης (περίπου 20 MB, μόνο την πρώτη φορά)…'));
+    if (T.lm && T.lite === LITE) return;
+    if (T.lm) { T.lm.close(); T.lm = null; }
+    const lite = LITE;
+    msg(_t('Φόρτωση μοντέλου στάσης (περίπου 25 MB, μόνο την πρώτη φορά)…'));
     const { FilesetResolver, PoseLandmarker } = await import(VENDOR + 'vision_bundle.mjs');
     const fs = await FilesetResolver.forVisionTasks(VENDOR + 'wasm');
-    const opt = d => ({ baseOptions: { modelAssetPath: VENDOR + 'pose_landmarker_lite.task', delegate: d }, runningMode: 'VIDEO', numPoses: 1,
+    const opt = d => ({ baseOptions: { modelAssetPath: VENDOR + (lite ? 'pose_landmarker_lite.task' : 'pose_landmarker_full.task'), delegate: d }, runningMode: 'VIDEO', numPoses: 1,
       minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
     let lm; try { lm = await PoseLandmarker.createFromOptions(fs, opt('GPU')); }
     catch (e) { lm = await PoseLandmarker.createFromOptions(fs, opt('CPU')); }
-    if (dead() || T.lm) lm.close(); else T.lm = lm;
+    if (dead() || T.lm) lm.close(); else { T.lm = lm; T.lite = lite; T.ts = 0; }
   }
   function reset() {
-    T.A = createAnalyzer(id); T.sel = null; T.mode = 'an'; T.stopAt = null; T.cost = 0; lastMT = -1; T.saved = false; T.undo = null; q('saved').hidden = true;
+    T.A = createAnalyzer(id); T.sel = null; T.mode = 'an'; T.stopAt = null; T.cost = 0; T.yaw = null; T.vw = [0, 0]; T.off = 0; T.fr = 0; lastMT = -1; T.saved = false; T.undo = null; q('saved').hidden = true;
     T.A.onRep = R => { T.sel = null; if (T.src === 'cam') setTimeout(() => { if (!dead()) say(R); }, 500); };
     cx.clearRect(0, 0, cv.width, cv.height); q('live').innerHTML = ''; paint();
   }
@@ -600,6 +660,7 @@ export function open(id, name, onClose, onSave) {
     if (dead() || j !== T.job) return;
     if (video.error) return;
     try { for (let i = 0; i < 3; i++) { const c0 = performance.now(); T.lm.detectForVideo(video, T.ts += 33); T.cost = performance.now() - c0; } } catch (e) { }
+    if (!LITE && T.cost > 350) { LITE = true; try { await ensureModel(); } catch (e) { LITE = false; try { await ensureModel(); } catch (e2) { return msg(_t('Δεν φόρτωσε το μοντέλο στάσης. Έλεγξε τη σύνδεση και δοκίμασε ξανά.')); } } if (dead() || j !== T.job) return; T.cost = 100; }
     msg(''); setRate(); loop();
     await video.play().catch(() => { if (!dead() && !video.error) { video.controls = true; msg(_t('Πάτα αναπαραγωγή για να ξεκινήσει η ανάλυση.')); } });
   }
@@ -621,7 +682,7 @@ export function open(id, name, onClose, onSave) {
   let lastMT = -1;
   function loop() {
     T.raf = requestAnimationFrame(loop);
-    if (!video.videoWidth || video.readyState < 2) return;
+    if (!T.lm || !video.videoWidth || video.readyState < 2) return;
     const mt = T.src === 'cam' ? performance.now() / 1000 : video.currentTime;
     if (mt === lastMT) return;
     if (T.stopAt != null && mt >= T.stopAt) { video.pause(); T.stopAt = null; }
@@ -631,12 +692,22 @@ export function open(id, name, onClose, onSave) {
     T.ts += lastMT >= 0 && mt > lastMT ? Math.max(1, Math.round((mt - lastMT) * 1000)) : 33; lastMT = mt;
     const c0 = performance.now(); let res; try { res = T.lm.detectForVideo(video, T.ts); } catch (e) { return; }
     if (T.src === 'file' && T.mode === 'an') { T.cost = T.cost * .9 + (performance.now() - c0) * .1; setRate(); }
+    // Ζωντανά: τα πρώτα καρέ είναι ζέσταμα. Αν μετά βγαίνουν κάτω από 9 καρέ το δευτερόλεπτο και δεν έχει αρχίσει το σετ, αλλάζει μοντέλο.
+    if (T.src === 'cam' && !LITE && !T.A.reps.length) {
+      T.fr = (T.fr || 0) + 1; if (T.fr > 8) T.cost = T.fr === 9 ? performance.now() - c0 : T.cost * .85 + (performance.now() - c0) * .15;
+      if (T.fr === 24 && T.cost > 110) { LITE = true; const s0 = q('msg').textContent; ensureModel().then(() => { if (!dead() && T.src === 'cam') msg(s0); }, () => { LITE = false; ensureModel().catch(() => msg(_t('Δεν φόρτωσε το μοντέλο στάσης. Έλεγξε τη σύνδεση και δοκίμασε ξανά.'))); }); return; }
+    }
     cx.clearRect(0, 0, W, H);
     const lm = res.landmarks && res.landmarks[0];
     if (!lm) { q('live').innerHTML = ('<span>'+_t('Δεν φαίνεται άτομο')+'</span><span></span>'); return; }
     const m = T.mode === 'an' ? T.A.push(lm, mt, W, H) : T.A.view(lm, W, H);
     if (m.vis >= .5) { draw(m, W, H); live(m); }
     if (T.mode !== 'an') return;
+    const y = m.vis >= .5 ? bodyYaw(res.worldLandmarks && res.worldLandmarks[0]) : null, wrong = _t('Η κάμερα δεν είναι στη σωστή θέση. ');
+    if (y != null) { T.yaw = T.yaw == null ? y : T.yaw * .93 + y * .07; T.vw[1]++; if (!viewOk(T.A.gk, T.yaw, id)) T.vw[0]++; }
+    // Προειδοποίηση μόνο όταν η λάθος θέση κρατάει, όχι σε μια στιγμιαία στροφή
+    T.off = y != null && !viewOk(T.A.gk, T.yaw, id) ? (T.off || 0) + 1 : 0;
+    if (T.off > 20) msg(wrong + G.setup); else if (!T.off && q('msg').textContent.startsWith(wrong)) msg('');
     const key = T.A.reps.map(r => r.score + (r.hold ? ':' + Math.round(r.t1 - r.t0) : '')).join();
     if (key !== T.key) { T.key = key; paint(); }
     if (T.A.lowVis > 20) msg(_t('Δεν φαίνεται καλά το σώμα. ') + G.setup); else if (q('msg').textContent.startsWith(_t('Δεν φαίνεται'))) msg('');
@@ -676,7 +747,8 @@ export function open(id, name, onClose, onSave) {
     q('reps').innerHTML = R.length ? R.map(x => `<button class="rp${r === x ? ' sel' : ''}" data-q="rep" data-n="${x.n}">${x.hold ? Math.round(x.t1 - x.t0) + '″' : x.n + _t('η')}<b class="${x.score >= 85 ? 'ok' : x.score >= 60 ? 'mid' : 'bad'}">${x.score}</b></button>`).join('') : `<span class="mut">${G.hold ? _t('Κανένα ακόμη.') : _t('Καμία ακόμη.')}</span>`;
     if (!r) { q('det').innerHTML = ''; return; }
     const w = worst(r.checks);
-    q('det').innerHTML = `<span class="mut">${G.hold ? _t('Έλεγχοι κρατήματος') : _t('Έλεγχοι επανάληψης')} ${r.n}</span><table>${r.checks.map(c => `<tr><td><span class="${c.score == null ? 'mut' : c.score === 1 ? 'ok' : c.score ? 'mid' : 'bad'}">${c.score == null ? '–' : c.score === 1 ? '✓' : c.score ? '~' : '✗'}</span> ${c.name}</td><td class="v">${c.val}${/^[°″]/.test(c.unit) ? c.unit : c.unit ? ' ' + c.unit : ''}</td></tr>`).join('')}</table>
+    const tips = end && R.length > 1 ? setTips(R).slice(0, 2) : [], badView = end && T.vw[1] > 20 && T.vw[0] / T.vw[1] > .4;
+    q('det').innerHTML = `${end && A.part ? `<p class="mut" style="margin-bottom:8px">${_t('Μισές κινήσεις που δεν μετρήθηκαν: {0}', A.part)}</p>` : ''}${badView ? `<p class="exp" style="margin-bottom:8px">${_t('Η λήψη δεν ήταν από τη θέση που χρειάζεται η άσκηση, οπότε οι γωνίες μπορεί να είναι λάθος.')} ${G.setup}</p>` : ''}${tips.length ? `<div style="margin-bottom:10px"><span class="mut">${_t('Τι να προσέξεις στο επόμενο σετ')}</span>${tips.map(t => `<p style="margin-top:4px">${t.msg} <span class="mut">${_t('({0} από {1} επαναλήψεις)', t.k, R.length)}</span></p>`).join('')}</div>` : ''}<span class="mut">${G.hold ? _t('Έλεγχοι κρατήματος') : _t('Έλεγχοι επανάληψης')} ${r.n}</span><table>${r.checks.map(c => `<tr><td><span class="${c.score == null ? 'mut' : c.score === 1 ? 'ok' : c.score ? 'mid' : 'bad'}">${c.score == null ? '–' : c.score === 1 ? '✓' : c.score ? '~' : '✗'}</span> ${c.name}</td><td class="v">${c.val}${/^[°″]/.test(c.unit) ? c.unit : c.unit ? ' ' + c.unit : ''}</td></tr>`).join('')}</table>
       ${w ? `<p class="tip" style="margin-top:8px">${w.msg}</p>` : `<p class="ok" style="margin-top:8px">${G.hold ? _t('Καλό κράτημα.') : _t('Καλή επανάληψη.')}</p>`}`;
   }
   function say(R) {

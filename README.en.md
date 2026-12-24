@@ -81,7 +81,7 @@ On an exercise page, the **Technique analysis** button finds your joints in a vi
 - **Camera position:** shown for each exercise before you start.
 - **Saving:** at the end of each set the average score and the reps go to Statistics, with an undo button. If you analyse the same video again, the result is replaced.
 - **Privacy:** the analysis runs on your device. The video is not saved or uploaded.
-- **First use:** about 20 MB are downloaded (model and library). After that it also works offline.
+- **First use:** about 25 MB are downloaded (model and library). After that it also works offline.
 - **Limits:** the angles are an estimate from one camera (2D). The thresholds are general rules in `technique.js`, not a medical assessment. The curve of the back and bar speed are not measured, and anything hidden is marked “not visible” or may be wrong.
 
 Library: [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0), in `vendor/mediapipe/`.
